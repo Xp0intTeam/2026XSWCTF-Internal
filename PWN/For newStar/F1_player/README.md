@@ -15,7 +15,7 @@
 
 存在system('/bin/sh')函数，直接调用即可。
 
-![](https://i.postimg.cc/MTwr4dL1/E-13695-Documents-bi-ji-assets-screenshot-1791458080.png)
+![](https://i.postimg.cc/NMtPVpn6/E-13695-Documents-bi-ji-assets-screenshot-1791458754.png)
 
 n99为结构体中车手的速度值。
 
@@ -27,7 +27,7 @@ Quantity>的输入会进入变量qty，
 
 ![](https://i.postimg.cc/FRvnqD6g/E-13695-Documents-bi-ji-assets-screenshot-1791458131.png)
 
-![](https://i.postimg.cc/NMtPVpn6/E-13695-Documents-bi-ji-assets-screenshot-1791458754.png)
+![](https://i.postimg.cc/MTwr4dL1/E-13695-Documents-bi-ji-assets-screenshot-1791458080.png)
 
 只要qty足够大，speed也会足够大，此时points_1是eax，也就是32位，我们构造qty让乘积溢出后末尾小于一个比较小的点数即可通过。当然这个点数也需要通过2选项来凑。
 
