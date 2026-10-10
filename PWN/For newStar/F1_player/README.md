@@ -7,14 +7,15 @@
 - **flag：**动态
 - **Writeup：**
 - 一个F1的壳子，车手养成。
-- 存在漏洞点在函数401780
-  ![](http://asset.localhost/E%3A%5C13695%5CDocuments%5C%E7%AC%94%E8%AE%B0%5Cassets%5Cscreenshot-1791457368.png)
+
+存在漏洞点在函数401780
+<img title="" src="https://i.postimg.cc/k4ChZfHN/E-13695-Documents-bi-ji-assets-screenshot-1791457368.png" alt="" data-align="inline" />
 
 此处read函数存在栈溢出漏洞，只需要调整n99足够大即可。
 
 存在system('/bin/sh')函数，直接调用即可。
 
-![](http://asset.localhost/E%3A%5C13695%5CDocuments%5C%E7%AC%94%E8%AE%B0%5Cassets%5Cscreenshot-1791458754.png)
+![](https://i.postimg.cc/MTwr4dL1/E-13695-Documents-bi-ji-assets-screenshot-1791458080.png)
 
 n99为结构体中车手的速度值。
 
@@ -24,9 +25,9 @@ n99为结构体中车手的速度值。
 
 Quantity>的输入会进入变量qty，
 
-![](http://asset.localhost/E%3A%5C13695%5CDocuments%5C%E7%AC%94%E8%AE%B0%5Cassets%5Cscreenshot-1791458131.png)
+![](https://i.postimg.cc/FRvnqD6g/E-13695-Documents-bi-ji-assets-screenshot-1791458131.png)
 
-![](http://asset.localhost/E%3A%5C13695%5CDocuments%5C%E7%AC%94%E8%AE%B0%5Cassets%5Cscreenshot-1791458080.png)
+![](https://i.postimg.cc/NMtPVpn6/E-13695-Documents-bi-ji-assets-screenshot-1791458754.png)
 
 只要qty足够大，speed也会足够大，此时points_1是eax，也就是32位，我们构造qty让乘积溢出后末尾小于一个比较小的点数即可通过。当然这个点数也需要通过2选项来凑。
 
@@ -34,7 +35,7 @@ Quantity>的输入会进入变量qty，
 
 exp如下
 
-```
+```python
 from pwn import *
 
 context.arch = 'amd64'
@@ -91,5 +92,3 @@ if __name__ == '__main__':
     io = process('./F1')
     exploit(io)
 ```
-
- 
