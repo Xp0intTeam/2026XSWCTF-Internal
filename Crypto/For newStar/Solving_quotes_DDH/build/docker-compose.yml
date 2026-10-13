@@ -1,0 +1,10 @@
+version: '3.8'
+
+services:
+    web_xxxx:
+        build: ./
+        image: crypto_solving_quotes_ddh
+        container_name: crypto_solving_quotes_ddh
+        ports:
+            - "70:8888"
+        restart: unless-stopped

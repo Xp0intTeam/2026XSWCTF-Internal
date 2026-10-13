@@ -3,7 +3,7 @@ version: '3.8'
 services:
     web_xxxx:
         build: ./
-        image: crypto_casual_rsas
+        image: crypto_casual_rsa
         container_name: crypto_casual_rsa
         ports:
             - "70:8888"
