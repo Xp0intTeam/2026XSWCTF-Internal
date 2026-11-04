@@ -1,0 +1,44 @@
+name: xswctf-forum
+
+services:
+  web:
+    # 构建/推送用的镜像名。
+    # 要发给别人就改成你能 push 的地址，例如 registry.example.com/xswctf/forum-web:2026
+    image: ${FORUM_IMAGE:-xswctf/forum-web:latest}
+
+    # 上下文就是本目录（build/），Dockerfile 里的 ./src/ 指 build/src/
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # 基础镜像由 Dockerfile 的 ARG PHP_IMAGE 决定（已锁 digest），
+      # 这里不要再写一遍 —— 两处各写一份默认值，compose 会覆盖 Dockerfile，很容易踩坑。
+      # 临时换版本用命令行：
+      #   docker compose build --build-arg PHP_IMAGE=php:8.2-apache
+
+    ports:
+      - "${PORT:-8080}:80"
+
+    environment:
+      # 动态 flag：GZCTF 会给每个实例注入 GZCTF_FLAG，entrypoint 读它写进 /flag。
+      # 平台上部署时**不需要**在这里写任何东西。
+      #
+      # 本地自己跑的时候用 FLAG 传一个（entrypoint 两个都认，GZCTF_FLAG 优先）：
+      #   FLAG='flag{team_xxx}' docker compose up -d
+      FLAG: "${FLAG:-flag{change_me_before_the_ctf}}"
+
+    restart: unless-stopped
+
+  # 用 MySQL 时把 DB_DRIVER 等环境变量打开，并启用这个服务
+  # db:
+  #   image: mariadb:11
+  #   environment:
+  #     MARIADB_DATABASE: forum
+  #     MARIADB_USER: forum
+  #     MARIADB_PASSWORD: forum
+  #     MARIADB_ROOT_PASSWORD: root
+  #   volumes:
+  #     - dbdata:/var/lib/mysql
+  #   restart: unless-stopped
+
+# volumes:
+#   dbdata:
