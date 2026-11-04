@@ -1,8 +1,7 @@
 from Crypto.Util.number import *
 from math import gcd
 
-# FLAG = open("flag.txt", "rb").read()
-FLAG = b'XSWCTF{p_4t3_d_bu7_l3ft_dp_b3h1nd}'
+FLAG = open("flag.txt", "rb").read()
 
 p = getPrime(1024)
 q = getPrime(1024)
