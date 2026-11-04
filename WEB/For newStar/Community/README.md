@@ -22,6 +22,5 @@
 
 ## 附件
 
-`player/Community.zip` —— 完整源码（题目定位为**源码审计 + 引擎利用**），
-解压后是 `build/` 一棵树，可以直接 `docker compose up --build` 起本地环境。
+`player/Community.zip` 
 
