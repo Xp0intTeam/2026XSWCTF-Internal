@@ -1,0 +1,8 @@
+src/app/data
+src/public/uploads/avatars
+.dockerignore
+Dockerfile
+docker-compose.yml
+*.md
+*.tar
+*.tar.gz
