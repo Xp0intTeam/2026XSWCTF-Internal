@@ -32,7 +32,8 @@ $ed_p = 1 \mod (p-1)$，可以化为：
 
 $ed_p-1+k = 0 \mod p$
 
-即可以看成 $C+x = 0 \mod p$，也就是$C+x = 0 \mod n$，符合coppersmith。
+即可以看成 $C+x = 0 \mod p$，也就是
+$C+x = 0 \mod n$，符合coppersmith。
 
 俩种解法的exp如下：
 ```
