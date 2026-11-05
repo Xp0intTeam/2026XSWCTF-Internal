@@ -1,0 +1,54 @@
+Northwind Office Systems
+OfficeMatrix 631 - Service Manual (excerpt)
+===========================================
+
+1. Overview
+-----------
+The OfficeMatrix 631 is a network-attached office printer. It exposes an IPP
+print service and a print-preview page on the device's single network port and
+accepts anonymous job submission on the front-desk queue.
+
+2. Print service
+----------------
+  Queue name ............ OfficeMatrix
+  Protocol .............. IPP (Internet Printing Protocol)
+  Transport ............. HTTP over the device's network port
+  Authentication ........ anonymous permitted for job submission
+
+The device publishes its driver/description file through the print service so
+that workstations can configure the queue automatically.
+
+3. Job handling
+---------------
+Each job carries a set of job attributes supplied by the submitting client
+(media size, border handling, number of copies, job name, ...). The device
+converts each attribute into the internal option string that is passed to the
+rendering pipeline.
+
+4. Print preview
+----------------
+The device keeps the rendered output of recent jobs so the submitter can
+retrieve it. The job name doubles as the retrieval code:
+
+  http://<device>:<port>/preview/<job-name>
+
+(the preview page shares the port with the print service)
+
+5. Service and maintenance components
+-------------------------------------
+The firmware contains a number of local maintenance and self-test components
+that are not part of the user-visible print path. In particular the device
+ships a vendor diagnostic rendering component at:
+
+  /opt/printer/bin/vendor-diagnostic
+
+Component properties:
+  * installed by the vendor firmware image
+  * owned by the device, not writable by the print service account
+  * not reachable through any normal user print job
+  * invoked only by the scheduled maintenance pipeline
+
+6. Support
+----------
+Contact Northwind Office Systems support quoting the device model and the
+1284 device identifier printed on the rear label.
