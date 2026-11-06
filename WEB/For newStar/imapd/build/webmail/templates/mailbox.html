@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <div class="top">
+    <h2 style="margin:0;">收件箱{% if query %} · “{{ query }}”{% endif %}</h2>
+    <span style="color:var(--mut);font-size:13px;">{{ messages|length }} 封</span>
+  </div>
+  <form class="search" method="get" action="{{ url_for('search') }}">
+    <input type="text" name="q" value="{{ query or '' }}" placeholder="按主题搜索…">
+    <button type="submit">搜索</button>
+  </form>
+  {% if messages %}
+  <table>
+    <thead><tr><th style="width:60px;">#</th><th>主题</th><th>发件人</th><th style="width:170px;">日期</th></tr></thead>
+    <tbody>
+      {% for m in messages %}
+      <tr>
+        <td>{{ m.seq }}</td>
+        <td><a href="{{ url_for('message', seq=m.seq) }}">{{ m.subject }}</a></td>
+        <td>{{ m.from }}</td>
+        <td style="color:var(--mut);">{{ m.date }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">{% if query %}没有匹配的邮件。{% else %}收件箱是空的。{% endif %}</div>
+  {% endif %}
+</div>
+{% endblock %}

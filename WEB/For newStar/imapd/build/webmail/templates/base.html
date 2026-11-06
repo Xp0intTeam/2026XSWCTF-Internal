@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>DBMail Webmail</title>
+<style>
+  :root { --bg:#0e1116; --panel:#171c24; --ink:#e8ecf1; --mut:#8b95a3;
+          --acc:#5aa3ff; --err:#ff7a7a; --line:#242b36; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:14px/1.5 -apple-system,"Helvetica Neue",Arial,"PingFang SC",
+              "Microsoft YaHei",sans-serif; }
+  a { color:var(--acc); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  .wrap { max-width:920px; margin:0 auto; padding:24px; }
+  .bar { display:flex; align-items:center; justify-content:space-between;
+         padding:12px 20px; background:var(--panel); border-bottom:1px solid var(--line); }
+  .bar .brand { font-weight:700; letter-spacing:.3px; }
+  .bar .brand span { color:var(--acc); }
+  .bar .user { color:var(--mut); font-size:13px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px;
+          padding:20px; margin-top:24px; }
+  input[type=text],input[type=password] {
+      width:100%; padding:10px 12px; margin:6px 0 14px; border-radius:8px;
+      border:1px solid var(--line); background:#0c1016; color:var(--ink); }
+  label { color:var(--mut); font-size:13px; }
+  button { background:var(--acc); color:#071018; border:0; border-radius:8px;
+           padding:10px 16px; font-weight:600; cursor:pointer; }
+  button:hover { filter:brightness(1.08); }
+  .err { color:var(--err); font-size:13px; margin:4px 0 12px; }
+  .hint { color:var(--mut); font-size:12px; margin-top:14px; }
+  table { width:100%; border-collapse:collapse; margin-top:8px; }
+  th,td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); }
+  th { color:var(--mut); font-weight:600; font-size:12px; text-transform:uppercase;
+       letter-spacing:.4px; }
+  tr:hover td { background:#1b222c; }
+  .empty { color:var(--mut); padding:32px; text-align:center; }
+  pre.body { white-space:pre-wrap; word-break:break-word; background:#0c1016;
+             border:1px solid var(--line); border-radius:8px; padding:16px;
+             font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+  .search { display:flex; gap:8px; margin:16px 0 0; }
+  .search input { margin:0; }
+  .top { display:flex; justify-content:space-between; align-items:center; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="brand">DB<span>Mail</span> Webmail</div>
+  <div class="user">
+    {% if session.get('user') %}
+      已登录：{{ session['user'] }}
+      {% if session.get('user') == 'postmaster' %}
+        &nbsp;·&nbsp; <a href="{{ url_for('vault') }}" style="color:var(--acc);font-weight:600;">安全归档库 (Vault)</a>
+      {% endif %}
+      &nbsp;·&nbsp; <a href="{{ url_for('logout') }}">退出</a>
+    {% endif %}
+  </div>
+</div>
+<div class="wrap">
+  {% block content %}{% endblock %}
+  <div style="margin-top:48px;padding-top:16px;border-top:1px solid var(--line);text-align:center;font-size:12px;color:var(--mut);">
+    系统状态：归档网关就绪 · 后端服务 DBMail v3.5.6 · CRAM-MD5 认证已启用
+  </div>
+</div>
+</body>
+</html>

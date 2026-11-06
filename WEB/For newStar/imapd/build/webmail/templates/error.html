@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2 style="margin:0 0 8px;">出错了</h2>
+  <div class="err">{{ error }}</div>
+  <a href="{{ url_for('mailbox') }}">返回收件箱</a>
+</div>
+{% endblock %}

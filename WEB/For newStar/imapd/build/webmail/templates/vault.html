@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <div class="top">
+    <h2 style="margin:0;">管理员安全归档库 (Admin Vault)</h2>
+    <a href="{{ url_for('mailbox') }}">← 返回收件箱</a>
+  </div>
+  <p class="hint" style="margin:12px 0 20px;">
+    当前管理员：<code>{{ user }}</code> · 归档轮换密钥与敏感配置保管库
+  </p>
+
+  <div style="background:#0c1016;border:1px solid var(--line);border-radius:8px;padding:20px;margin-bottom:16px;">
+    <div style="color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">
+      Backup Rotation Secret / Flag
+    </div>
+    <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:18px;font-weight:700;color:var(--acc);word-break:break-all;">
+      {{ flag }}
+    </div>
+  </div>
+
+  <table style="margin-top:16px;">
+    <thead><tr><th>属性</th><th>值</th></tr></thead>
+    <tbody>
+      <tr><td>归档策略</td><td>每日轮换 / CRAM-MD5 会话防护</td></tr>
+      <tr><td>后端网关</td><td>DBMail IMAP Core v3.5.6</td></tr>
+      <tr><td>归档库状态</td><td>ACTIVE · VERIFIED</td></tr>
+    </tbody>
+  </table>
+</div>
+{% endblock %}
