@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <title>扩展包中心 · 管理控制台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,500..700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <!-- 书眉 -->
+    <div class="running">
+      <span>PKG-OPS · 内部运维手册</span>
+      <span>内部资料 · 2026</span>
+    </div>
+
+    <!-- 版芯 -->
+    <header class="masthead">
+      <div>
+        <p class="kicker">Extension Package Center</p>
+        <h1>扩展包中心<span class="fullstop">。</span></h1>
+        <p class="subtitle">第三方扩展包安装 · 目录扫描 · 运行状态同步</p>
+      </div>
+      <div class="head-side">
+        <p class="status"><span class="led" aria-hidden="true"></span>Registry Online · scanner ready</p>
+        <div class="stamp"><span class="stamp-k">当前身份</span><span class="stamp-v" id="roleText">…</span></div>
+      </div>
+    </header>
+    <div class="rule-double" aria-hidden="true"></div>
+
+    <div class="layout">
+      <div>
+        <!-- 01 上传 -->
+        <section>
+          <header class="chapter">
+            <span class="no" aria-hidden="true">01</span>
+            <h2>上传扩展包描述文件</h2>
+            <span class="rule" aria-hidden="true"></span>
+            <span class="en">Upload &amp; Install</span>
+          </header>
+          <p class="intro">选择扩展包描述文件后上传安装,安装结果将写入右侧日志。</p>
+
+          <label class="dropzone" id="dropzone">
+            <input type="file" id="fileInput" aria-label="选择扩展包描述文件" />
+            <span class="drop-arrow" aria-hidden="true"></span>
+            <span class="drop-main">拖拽文件到此处,或点击选择</span>
+            <span class="drop-sub">支持任意扩展名 · 最大 8 KB</span>
+          </label>
+
+          <div class="file-row" id="fileChip">
+            <span class="fic" aria-hidden="true"></span>
+            <span class="fname" id="fcName"></span>
+            <span class="fsep" aria-hidden="true">·</span>
+            <span class="fmeta" id="fcSize"></span>
+            <span class="chosen">已选择</span>
+            <button class="rm" id="fcDel" type="button" aria-label="移除已选文件">×</button>
+          </div>
+
+          <!-- 02 安全验证 -->
+          <section class="block">
+            <header class="chapter">
+              <span class="no" aria-hidden="true">02</span>
+              <h2>安全验证</h2>
+              <span class="rule" aria-hidden="true"></span>
+              <span class="en">Verify</span>
+            </header>
+            <div class="captcha-row">
+              <img class="cap-img" id="captchaImg" alt="图片验证码,四位字符" title="看不清?点击刷新" />
+              <div class="cap-field">
+                <label for="captchaText">输入图中字符</label>
+                <input id="captchaText" type="text" maxlength="4" autocomplete="off" spellcheck="false" placeholder="····" />
+              </div>
+              <button class="refresh" id="captchaRefresh" type="button"><span class="ico">↻</span>换一张</button>
+            </div>
+            <p class="cap-hint">※ 每次上传均需重新验证</p>
+          </section>
+
+          <div class="submit-block">
+            <button class="btn-upload" id="uploadBtn" type="button"><span>上传安装</span><span class="arr" aria-hidden="true">→</span></button>
+          </div>
+        </section>
+      </div>
+
+      <aside class="col-side">
+        <!-- 03 运行日志 -->
+        <section>
+          <header class="chapter">
+            <span class="no" aria-hidden="true">03</span>
+            <h2>运行日志</h2>
+            <span class="rule" aria-hidden="true"></span>
+            <span class="en">Runtime Log</span>
+          </header>
+          <figure class="log-fig">
+            <div class="log-outer">
+              <div class="log-head">
+                <span class="log-title">manager.log</span>
+                <span class="log-live"><i aria-hidden="true"></i>live</span>
+              </div>
+              <div class="log" id="log">
+                <p><span class="tag">[boot]</span> package manager initialized</p>
+                <p><span class="tag">[pkg]</span> waiting for package actions…</p>
+                <p class="log-live-line"><span class="cursor" aria-hidden="true"></span></p>
+              </div>
+            </div>
+          </figure>
+          <p class="log-note">— 由 manager 进程同步输出</p>
+        </section>
+      </aside>
+    </div>
+
+    <div class="divider" aria-hidden="true"><span class="dia"></span></div>
+
+    <!-- 04 已安装扩展包 -->
+    <section class="section-full">
+      <header class="chapter">
+        <span class="no" aria-hidden="true">04</span>
+        <h2>已安装扩展包</h2>
+        <span class="rule" aria-hidden="true"></span>
+        <span class="en">Directory</span>
+        <button class="refresh" id="loadPackages" type="button">刷新列表</button>
+      </header>
+      <div class="list-head"><span>文件</span><span>安装时间 · 大小</span></div>
+      <ol class="pkgs" id="packageList"></ol>
+    </section>
+
+    <!-- 05 安装说明 -->
+    <section class="section-full">
+      <header class="chapter">
+        <span class="no" aria-hidden="true">05</span>
+        <h2>安装说明</h2>
+        <span class="rule" aria-hidden="true"></span>
+        <span class="en">Notes</span>
+      </header>
+      <aside class="note">
+        <p class="note-label">※ 注记 · Note</p>
+        <p class="note-body">扩展包描述文件将被安装到站点扩展目录,由运行时自动扫描加载。上传接口需要<span class="hl">管理员权限</span>;普通成员可浏览目录与读取已安装文件。安装完成后可通过 <code>reload</code> 接口触发目录重载。</p>
+      </aside>
+    </section>
+  </div>
+
+  <!-- 版权页 -->
+  <footer>
+    <div class="wrap">
+      <div class="rule-double" aria-hidden="true"></div>
+      <div class="colophon">
+        <p class="col-line"><span class="dia" aria-hidden="true"></span>Package Center · 扩展包管理控制台 v2<span class="dia" aria-hidden="true"></span></p>
+        <p class="folio">— 02 —</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>const TOKEN = '{{TOKEN}}';</script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
