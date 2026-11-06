@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RenderHub · 公告渲染工坊</title>
+  <link rel="stylesheet" href="/static/css/gocaptcha.global.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: #0f1420; color: #d7dde8; min-height: 100vh;
+      display: flex; justify-content: center; padding: 40px 16px;
+    }
+    .wrap { width: 680px; max-width: 100%; }
+    h1 { font-size: 26px; color: #7ab8ff; margin-bottom: 6px; }
+    .sub { color: #6b7688; font-size: 13px; margin-bottom: 24px; }
+    .card {
+      background: #171e2e; border: 1px solid #26304a; border-radius: 10px;
+      padding: 20px; margin-bottom: 18px;
+    }
+    .card h2 { font-size: 15px; color: #a8b6cf; margin-bottom: 10px; }
+    .card p { font-size: 13px; line-height: 1.8; color: #8b98af; }
+    label { display: block; font-size: 13px; color: #a8b6cf; margin-bottom: 8px; }
+    textarea {
+      width: 100%; height: 110px; resize: vertical;
+      background: #0d1220; color: #d7dde8; border: 1px solid #2b3654;
+      border-radius: 6px; padding: 10px; font-family: Consolas, monospace;
+      font-size: 13px; outline: none;
+    }
+    textarea:focus { border-color: #4b6a9f; }
+    .row { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+    .hint { font-size: 12px; color: #5d6981; }
+    .captcha-box {
+      background: #0d1220; border: 1px dashed #2b3654; border-radius: 8px;
+      padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    #slide-wrap { width: 300px; }
+    .status { font-size: 12px; min-height: 18px; }
+    .status.ok { color: #67c98b; }
+    .status.err { color: #e07a7a; }
+    button {
+      width: 100%; padding: 12px; margin-top: 16px; font-size: 14px;
+      border: none; border-radius: 6px; cursor: pointer; font-weight: 600;
+      background: #2b5c9e; color: #fff; transition: background .2s;
+    }
+    button:hover:not(:disabled) { background: #3570bd; }
+    button:disabled { background: #2a3348; color: #5d6981; cursor: not-allowed; }
+    .result-card { display: none; }
+    .result-title { font-size: 13px; margin-bottom: 8px; }
+    .result-title.ok { color: #67c98b; }
+    .result-title.err { color: #e07a7a; }
+    pre {
+      background: #0d1220; border: 1px solid #2b3654; border-radius: 6px;
+      padding: 12px; font-size: 13px; white-space: pre-wrap;
+      word-break: break-all; color: #c6d2e6; max-height: 260px; overflow-y: auto;
+    }
+    footer { margin-top: 20px; font-size: 12px; color: #4a5468; text-align: center; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>RenderHub · 公告渲染工坊</h1>
+  <div class="sub">运维平台内部服务 v2.3.1 &nbsp;|&nbsp; render@renderhub.internal &nbsp;|&nbsp; 当前登录:{{ user }}</div>
+
+  <div class="card">
+    <h2>服务说明</h2>
+    <p>
+      平台为各业务线提供统一的<b>节点公告(MOTD)模板管理与渲染分发</b>:模板编辑一次,
+      即可在全量节点生成一致的登录公告,可用变量说明见《运维 Wiki · 公告模板规范》。
+      模板经服务端渲染后,结果实时预览,确认无误后一键下发至全量节点。
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>渲染预览</h2>
+    <label for="tpl">公告模板(最长 300 字符)</label>
+    <textarea id="tpl" maxlength="300" placeholder="例如: 欢迎访问本节点,当前维护窗口为周日 02:00-04:00,如需协助请联系值班同学。"></textarea>
+    <div class="row">
+      <span class="hint">渲染结果实时预览,下发前请确认格式无误</span>
+      <span class="hint"><span id="len">0</span>/300</span>
+    </div>
+
+    <div style="margin-top:16px;">
+      <label>安全验证(每次预览均需验证)</label>
+      <div class="captcha-box">
+        <div id="slide-wrap"></div>
+        <div class="status" id="capt-status">拖动滑块完成验证</div>
+      </div>
+    </div>
+
+    <button id="submit-btn" disabled>请先完成安全验证</button>
+  </div>
+
+  <div class="card result-card" id="result-card">
+    <div class="result-title" id="result-title"></div>
+    <pre id="result-body"></pre>
+  </div>
+
+  <footer>RenderHub Internal — 仅限授权人员使用 · 内部系统请勿外传</footer>
+</div>
+
+<script src="/static/js/axios.js"></script>
+<script src="/static/js/qs.js"></script>
+<script src="/static/js/gocaptcha.global.js"></script>
+<script>
+(function () {
+  var tplEl = document.getElementById('tpl');
+  var lenEl = document.getElementById('len');
+  var btn = document.getElementById('submit-btn');
+  var captStatus = document.getElementById('capt-status');
+  var resultCard = document.getElementById('result-card');
+  var resultTitle = document.getElementById('result-title');
+  var resultBody = document.getElementById('result-body');
+
+  var captKey = '';
+  var passToken = '';
+
+  tplEl.addEventListener('input', function () { lenEl.textContent = tplEl.value.length; });
+
+  function setStatus(text, cls) {
+    captStatus.textContent = text;
+    captStatus.className = 'status' + (cls ? ' ' + cls : '');
+  }
+
+  function setToken(t) {
+    passToken = t;
+    btn.disabled = !t;
+    btn.textContent = t ? '提交渲染' : '请先完成滑块验证';
+  }
+
+  function showResult(kind, title, body) {
+    resultCard.style.display = 'block';
+    resultTitle.textContent = title;
+    resultTitle.className = 'result-title ' + kind;
+    resultBody.textContent = body;
+    resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  var capt = new GoCaptcha.Slide({ width: 300, height: 220 });
+  capt.mount(document.getElementById('slide-wrap'));
+  capt.setEvents({
+    confirm: function (point) { confirmEvent(point); },
+    refresh: function () { capt.clear(); requestCaptchaData(); },
+    close: function () {}
+  });
+
+  function requestCaptchaData() {
+    capt.clear();
+    captKey = '';
+    setToken('');
+    axios.get('/api/captcha/slide/generate').then(function (res) {
+      var d = res.data || {};
+      if ((d.code || 0) === 0) {
+        capt.setData({
+          image: d.image_base64 || '',
+          thumb: d.tile_base64 || '',
+          thumbX: d.tile_x || 0,
+          thumbY: d.tile_y || 0,
+          thumbWidth: d.tile_width || 0,
+          thumbHeight: d.tile_height || 0
+        });
+        captKey = d.captcha_key || '';
+        setStatus('拖动滑块完成验证');
+      } else {
+        setStatus('验证码加载失败,请刷新重试', 'err');
+      }
+    }).catch(function () { setStatus('验证码加载失败,请刷新重试', 'err'); });
+  }
+
+  function confirmEvent(point) {
+    axios.post('/api/captcha/slide/verify', Qs.stringify({
+      point: [point.x, point.y].join(','),
+      key: captKey || ''
+    })).then(function (res) {
+      var d = res.data || {};
+      if ((d.code || 0) === 0 && d.token) {
+        setToken(d.token);
+        setStatus('验证通过,可以提交本次渲染', 'ok');
+      } else {
+        setStatus('验证失败,请重新滑动', 'err');
+        setTimeout(requestCaptchaData, 600);
+      }
+    }).catch(function () {
+      setStatus('验证请求失败,请重试', 'err');
+      setTimeout(requestCaptchaData, 600);
+    });
+  }
+
+  btn.addEventListener('click', function () {
+    var tpl = tplEl.value;
+    var token = passToken;
+    if (!token) return;
+    if (!tpl.trim()) { showResult('err', '错误', '模板内容不能为空'); return; }
+    axios.post('/render', Qs.stringify({ tpl: tpl, token: token })).then(function (res) {
+      var d = res.data || {};
+      if ((d.code || 0) === 0) {
+        showResult('ok', '渲染结果', d.result === undefined ? '(空)' : String(d.result));
+      } else {
+        showResult('err', '渲染失败', d.message || '未知错误');
+      }
+    }).catch(function (e) {
+      var msg = (e.response && e.response.data && e.response.data.message) || '请求失败';
+      showResult('err', '渲染失败', msg);
+    }).then(function () {
+      // 无论结果如何,token 已被消耗:重置验证码,下次提交需重新滑动
+      requestCaptchaData();
+    });
+  });
+
+  requestCaptchaData();
+})();
+</script>
+</body>
+</html>
