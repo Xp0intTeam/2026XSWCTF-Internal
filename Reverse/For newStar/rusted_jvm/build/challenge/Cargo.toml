@@ -1,0 +1,9 @@
+[package]
+name = "rusted_jvm"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "rusted_jvm"
+path = "src/main.rs"
