@@ -1,0 +1,14 @@
+.runtime
+__pycache__
+.pytest_cache
+.env
+.git
+.gitignore
+tests
+README.md
+DESIGN.md
+说明.txt
+启动游戏.cmd
+preview.png
+terminal-preview.png
+*.zip

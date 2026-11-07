@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>深空当铺 · 情报可能是偷的</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css?v=20261107q">
+</head>
+<body>
+  <main class="game" id="game">
+    <div class="corner-mask brand">深空当铺 / 第 17 号铺</div>
+    <div class="corner-mask version">第 17 号铺 · 商会网络已接入</div>
+    <div class="calendar"><span id="day"></span><span>房租剩 <b id="remaining"></b> 天</span></div>
+    <div class="cash" id="money"></div>
+    <button class="rentclick" aria-label="支付房租" onclick="rentDialog()"></button>
+    <div class="open-room" id="room"><img class="customer" id="portrait" alt="今日顾客"></div>
+    <div class="queue" id="queue"></div>
+    <div class="talk" id="dialogue"></div>
+
+    <section class="counter-zone customer-counter" id="customerCounter" aria-label="顾客货物">
+      <span class="zone-label">顾客货物</span>
+      <div class="goods-grid" id="goods"></div>
+      <span class="zone-note" id="goodsNote"></span>
+    </section>
+    <section class="counter-zone trade-scale" id="tradeScale" aria-label="称重台">
+      <span class="zone-label">称重台</span>
+      <span class="scale-display" id="scaleDisplay">待货</span>
+      <div class="scale-tray" id="scaleTray"></div>
+      <span class="zone-note" id="scaleNote"></span>
+      <button class="scale-withdraw" id="scaleWithdraw" type="button" onclick="withdraw()" hidden>撤回</button>
+    </section>
+
+    <button class="hit trade-yes" id="accept" aria-label="确认交易" onclick="confirmTrade()"></button>
+    <button class="hit trade-no" id="skip" aria-label="拒绝，下一位" onclick="act('skip')"></button>
+    <button class="hit nextday" id="nextday" aria-label="结束今日营业" onclick="endDay()"></button>
+
+    <div class="unneeded-cover"></div>
+    <div class="display-label">SHOP / DAILY TRADE</div>
+    <div class="display-info" id="dailyinfo"></div>
+    <div class="notice">商会数据终端<br>商户目录 / 经营日账<br>点击屏幕接入 →</div>
+    <button class="hit terminal-hit" aria-label="打开商会终端" onclick="openTerminal('market')"></button>
+    <button class="hit telephone-hit" aria-label="使用公用电话" onclick="openTerminal('phone')"></button>
+    <button class="hit paper-hit" aria-label="阅读旧纸条" onclick="note()"><span>旧纸条</span><b aria-hidden="true">!</b></button>
+    <button class="hit manual-hit" aria-label="阅读店主手册" onclick="tutorial(true)"></button>
+    <div class="inventory" id="stock"></div>
+    <button class="utility" onclick="tutorial(true)">操作说明</button>
+    <div id="overlay"></div>
+    <div id="terminalOverlay"></div>
+  </main>
+  <div id="itemtip" class="itemtip" role="tooltip" aria-live="polite"></div>
+  <script src="app.js?v=20261107q"></script>
+</body>
+</html>

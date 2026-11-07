@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10171b">
+  <meta name="description" content="星图档案室，编写观测报告模板并预览排版结果。">
+  <title>星图档案室</title>
+  <link rel="icon" href="{{ url_for('static', filename='mark.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='workspace.js') }}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">跳至工作台</a>
+  <header class="masthead">
+    <a class="brand" href="{{ url_for('index') }}" aria-label="星图档案室首页"><img src="{{ url_for('static', filename='mark.svg') }}" width="36" height="36" alt=""><span>ORRERY<span class="brand-number"> / 03</span></span></a>
+    <span class="header-label">报告工作台<span class="header-slash">/</span>观测与记录</span>
+  </header>
+  <div class="page-intro">
+    <div><p class="kicker">THE CELESTIAL ARCHIVE</p><h1>星图档案室<span class="title-dot">.</span></h1></div>
+    <p class="intro-copy">从一份星表，望向整片夜空。<br><span>编写模板，生成这一夜的观测报告。</span></p>
+  </div>
+  <main id="workspace" class="workspace">
+    <section class="panel editor-panel" aria-labelledby="editor-title">
+      <div class="panel-head"><h2 id="editor-title"><span class="section-number">01</span>报告模板</h2><span class="panel-caption">TEXT</span></div>
+      {% if error %}<div class="notice" role="alert">{{ error }}</div>{% endif %}
+      <form method="post" action="{{ url_for('preview') }}" enctype="multipart/form-data" id="report-form">
+        <div class="editor-toolbar"><span><i class="file-symbol" aria-hidden="true"></i>观测报告模板</span><span>UTF-8</span></div>
+        <div class="code-editor">
+          <div class="line-numbers" id="line-numbers" aria-hidden="true"></div>
+          <label class="sr-only" for="template">观测报告模板</label>
+          <textarea id="template" name="template" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">{{ template_text }}</textarea>
+        </div>
+        <div class="editor-status"><span><i aria-hidden="true"></i>可编辑</span><span id="line-count">文本模板</span></div>
+        <div class="upload-row">
+          <div class="file-control"><label for="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M4 15v5h16v-5"/></svg>上传模板</label><input id="file" name="file" type="file" accept=".txt,.j2,text/plain" aria-describedby="file-name"></div>
+          <span id="file-name" class="file-name" aria-live="polite">未选择文件</span>
+        </div>
+        <p class="form-note">UTF-8 · 最大 16 KB · 上传文件优先于编辑内容</p>
+        <button class="preview-button" type="submit"><span>预览报告</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
+      </form>
+      <div class="editor-foot"><span>报告模板</span><span>→</span><span>报告预览</span></div>
+    </section>
+    <section class="panel preview-panel" aria-labelledby="preview-title">
+      <div class="panel-head"><h2 id="preview-title"><span class="section-number">02</span>报告预览</h2><span class="panel-caption">{% if preview %}{{ preview.count }} 颗星{% else %}等待星表{% endif %}</span></div>
+      {% if preview %}
+        <div class="show-meta"><div><p class="kicker">当前星表</p><h3>{{ preview.show }}</h3></div>{% if preview.observer %}<p class="observer"><span>记录人</span>{{ preview.observer }}</p>{% endif %}</div>
+        <div class="observation-grid">
+          <div class="dome-wrap">
+            <span class="chart-label">穹顶星图<span aria-hidden="true"> / </span><span class="mono">N ↑</span></span>
+            <svg class="dome" viewBox="0 0 440 440" role="img" aria-label="穹顶星图">
+              <defs>
+                <radialGradient id="sky"><stop offset="0%" stop-color="#1b2b30"/><stop offset="100%" stop-color="#10191e"/></radialGradient>
+                <radialGradient id="star-glow"><stop offset="0%" stop-color="#ead2a0" stop-opacity=".3"/><stop offset="100%" stop-color="#ead2a0" stop-opacity="0"/></radialGradient>
+              </defs>
+              <g transform="translate(20 20)">
+                <circle cx="200" cy="200" r="188" fill="url(#sky)"/>
+                <g class="chart-grid">
+                  {% for radius in [47, 94, 141, 188] %}<circle cx="200" cy="200" r="{{ radius }}"/>{% endfor %}
+                  {% for angle in range(0, 180, 30) %}<line x1="200" y1="12" x2="200" y2="388" transform="rotate({{ angle }} 200 200)"/>{% endfor %}
+                </g>
+                <g class="chart-ticks">{% for angle in range(0, 360, 5) %}<line x1="200" y1="6" x2="200" y2="{{ 0 if angle % 30 == 0 else 3 }}" transform="rotate({{ angle }} 200 200)"/>{% endfor %}</g>
+                <g class="sky-dust" aria-hidden="true">{% for i in range(65) %}<circle cx="{{ 65 + (i * 71 % 270) }}" cy="{{ 65 + (i * 47 % 270) }}" r="{{ 0.55 if i % 3 else 0.9 }}" opacity="{{ 0.2 + (i % 4) * 0.1 }}"/>{% endfor %}</g>
+                <g class="chart-axis"><text x="200" y="-6" text-anchor="middle">00h</text><text x="406" y="204">06h</text><text x="200" y="419" text-anchor="middle">12h</text><text x="-6" y="204" text-anchor="end">18h</text></g>
+                <path class="center-mark" d="M194 200h12m-6-6v12"/>
+                {% for star in preview.stars %}
+                  <g class="chart-star" data-star-index="{{ loop.index0 }}"><title>{{ star.name }} · {{ star.id }}</title>
+                    <circle cx="{{ star.x }}" cy="{{ star.y }}" r="20" fill="url(#star-glow)"/>
+                    <circle class="star-orbit" cx="{{ star.x }}" cy="{{ star.y }}" r="7"/>
+                    <circle class="star-dot" cx="{{ star.x }}" cy="{{ star.y }}" r="2.7"/>
+                    <text x="{{ star.x + 11 }}" y="{{ star.y - 11 }}">{{ star.id }}</text>
+                  </g>
+                {% endfor %}
+              </g>
+            </svg>
+            <div class="chart-legend"><span><i aria-hidden="true"></i>星表天体</span><span class="mono">赤经 / 赤纬</span></div>
+          </div>
+          <section class="report-preview" aria-labelledby="report-heading">
+            <h3 id="report-heading">观测报告 <span class="mono">/ REPORT</span></h3>
+            {% if report_text is not none %}
+              <pre class="report-output" tabindex="0">{{ report_text }}</pre>
+            {% else %}
+              <div class="report-empty"><p>报告尚未生成。</p><p>检查左侧模板后重新预览。</p></div>
+            {% endif %}
+          </section>
+        </div>
+        <div class="table-heading"><h3>星表数据</h3><span class="mono">{{ '%02d'|format(preview.count) }} OBJECTS</span></div>
+        <div class="star-table-wrap" tabindex="0" role="region" aria-label="星表数据，可横向滚动">
+          <table class="star-table">
+            <thead><tr><th scope="col">天体 / 编号</th><th scope="col">赤经 <span>RA</span></th><th scope="col">赤纬 <span>DEC</span></th><th scope="col">星等 <span>MAG</span></th></tr></thead>
+            <tbody>{% for star in preview.stars %}<tr data-star-index="{{ loop.index0 }}"><td><span class="object-name">{{ star.name }}</span><span class="object-id mono">{{ star.id }}</span></td><td class="mono">{{ star.ra or '—' }}</td><td class="mono">{{ star.dec or '—' }}</td><td class="mono magnitude">{{ star.mag or '—' }}</td></tr>{% endfor %}</tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="48"/><circle cx="60" cy="60" r="28"/><path d="M60 2v116M2 60h116"/></svg><h3>等待一份星表</h3><p>编辑或上传模板，预览穹顶与观测记录。</p></div>
+      {% endif %}
+    </section>
+  </main>
+  <footer><span>ORRERY / 星图档案室</span><span>内部观测报告排版工具<span class="footer-star" aria-hidden="true">✳</span></span></footer>
+</body>
+</html>
