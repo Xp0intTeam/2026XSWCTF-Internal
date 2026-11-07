@@ -33,5 +33,3 @@
 4. 现金达到 300 后调用 `/api/action/rent` 支付房租，`won` 置真，`/api/state` 返回 Flag。
 
 本地/容器启动方式见 `build/` 下的 `Dockerfile`、`docker-compose.yml`，以及 `build/说明.txt`。
-
-* **附件：** `player/deep-space.zip`

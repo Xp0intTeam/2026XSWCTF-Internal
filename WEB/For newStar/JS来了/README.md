@@ -28,7 +28,6 @@ important step of Penetration Testing
 
 完整攻击链与 Burp 调试步骤见下方 Writeup。
 
-* **附件：** `player/js-portal.zip`
 
 ---
 
