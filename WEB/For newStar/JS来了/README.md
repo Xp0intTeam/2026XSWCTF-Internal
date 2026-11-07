@@ -256,35 +256,3 @@ GET /api/admin/logs/download?name=flag.txt
 ```
 
 下载 `flag.txt` 得到 Flag。
-
-### 七、设计说明
-
-- **测试账号无后台权限**：`admin` 的 `role` 为 `user`，前端不显示“管理后台”
-  入口，后端 `/api/admin/*` 全部返回 403。
-- **路由守卫**：Vue Router `beforeEach` 校验 token 与 `role`；未登录访问
-  `#/contacts` 会跳登录，非管理员访问 `#/admin` 会跳回通讯录。
-- **通讯录不泄露角色**：`/api/contacts` 只返回姓名、工号、部门、职位、手机、
-  邮箱，不返回 `role` 与 `sso_enabled`，必须枚举后才能确定管理员。
-- **信封冗余字段**：`client_id`、`device_id`、`request_id`、`timestamp`、
-  `nonce`、`remember`、`locale`、`channel` 都不参与校验，只用来增加 JS
-  分析量；改包时只改 `type` 即可。
-- **专业 type 值**：正常登录是 `STANDARD_PASSWORD_LOGON`，测试免密是
-  `TEST_NIL_PASSWORD_LOGON`，不是把 `NIL` 换成 `NEED` 这种一眼可替换的命名。
-- **通讯录姓名与顺序**：全部改为英文名（如 Ethan Cole、Maya Chen、Marcus Reed），
-  真正的管理员 `marcus.reed` 放在列表第 16 位，不在首位；需要枚举完整列表
-  才能找到，避免一眼就看到管理员。
-- **陪衬功能**：普通用户侧有“通知公告”“会议室预订”，管理员侧有
-  “系统设置”，均与攻击链无关，用来充实系统界面和接口面。
-- **无回显注入**：NTP 接口丢弃 stdout/stderr，只返回任务已提交；必须用日志
-  下载功能外带。
-- **文件权限**：`/flag` 为 `root:ctf 640`，Web 用户 `ctf` 可读；日志目录
-  `/var/log/portal` 归 `ctf` 所有，注入可写；Web 根目录归 `root`，不可写。
-- **日志下载防穿越**：下载接口先取 `basename`，只读 `/var/log/portal/` 下的
-  文件，不能直接下载 `/flag`。
-
-### 八、注意事项
-
-- `README.md` 含完整答案，比赛下发时只给题面。
-- 默认 `JWT_SECRET` 仅用于本地/比赛环境，生产环境请替换。
-- 如需增加难度，可在 NTP 接口加关键字过滤或登录限速；当前按“无提示、但
-  链路可解”设计。
