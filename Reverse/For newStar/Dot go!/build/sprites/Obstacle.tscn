@@ -1,0 +1,24 @@
+[gd_scene load_steps=2 format=3]
+
+[sub_resource type="RectangleShape2D" id=1]
+extents = Vector2( 128, 128 )
+
+[node name="Obstacle" type="Node2D"]
+rotation = 0.785398
+
+[node name="Obstacle" type="Area2D" parent="."]
+__meta__ = {
+"_edit_group_": true
+}
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacle"]
+shape = SubResource( 1 )
+
+[node name="ColorRect" type="ColorRect" parent="Obstacle"]
+offset_left = -128.0
+offset_top = -128.0
+offset_right = 128.0
+offset_bottom = 128.0
+__meta__ = {
+"_edit_use_anchors_": false
+}
