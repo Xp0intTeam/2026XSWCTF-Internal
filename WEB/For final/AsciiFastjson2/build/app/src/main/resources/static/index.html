@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AsciiSync · 报告同步</title>
+<style>
+  :root {
+    --ink: #2b2b2b;
+    --ink-soft: #5c5346;
+    --paper: #fffdf7;
+    --paper-deep: #f4ecdc;
+    --line: #b9a98a;
+    --red: #c0392b;
+    --gold: #d9a441;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    color: var(--ink);
+    font-family: "KaiTi", "STKaiti", "Kaiti SC", "楷体", "Segoe Print", "Comic Sans MS", cursive;
+    background-color: #efe8d8;
+    background-image: radial-gradient(#d8cdb8 1px, transparent 1px);
+    background-size: 18px 18px;
+    padding: 34px 18px 60px;
+  }
+
+  .page {
+    position: relative;
+    max-width: 1020px;
+    margin: 0 auto;
+    padding: 30px 34px 26px 96px;
+    background-color: var(--paper);
+    background-image: linear-gradient(90deg, transparent 0 74px, #e7b3b3 74px 76px, transparent 76px);
+    border: 2px solid var(--ink);
+    border-radius: 4px 18px 6px 16px / 16px 6px 18px 4px;
+    box-shadow: 7px 8px 0 rgba(43, 43, 43, 0.14);
+  }
+
+  .spiral {
+    position: absolute;
+    left: 28px;
+    top: 42px;
+    bottom: 42px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .spiral i {
+    width: 13px;
+    height: 13px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: #f3ecdd;
+    box-shadow: inset 1px 1px 0 #fff, 2px 2px 0 rgba(43, 43, 43, 0.12);
+  }
+
+  .masthead {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--ink);
+  }
+  .kicker {
+    margin: 0 0 6px;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 0.22em;
+    color: var(--ink-soft);
+  }
+  h1 {
+    margin: 0;
+    font-family: "Segoe Print", "KaiTi", cursive;
+    font-size: 34px;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+  h1 span {
+    font-family: "KaiTi", "STKaiti", cursive;
+    font-size: 18px;
+    font-weight: normal;
+    color: var(--ink-soft);
+    margin-left: 8px;
+  }
+
+  .mascot {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    flex: none;
+  }
+  .chibi { width: 118px; height: 118px; }
+  .bubble {
+    position: relative;
+    max-width: 170px;
+    margin-bottom: 26px;
+    padding: 9px 13px;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: 14px 14px 14px 4px;
+    font-size: 14px;
+    line-height: 1.5;
+    transform: rotate(-1.2deg);
+    box-shadow: 3px 3px 0 rgba(43, 43, 43, 0.1);
+  }
+  .bubble::after {
+    content: "";
+    position: absolute;
+    left: 16px;
+    bottom: -9px;
+    width: 13px;
+    height: 13px;
+    background: var(--paper);
+    border-right: 2px solid var(--ink);
+    border-bottom: 2px solid var(--ink);
+    transform: rotate(45deg);
+  }
+
+  main {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 26px;
+    padding: 30px 0 26px;
+  }
+
+  .sheet {
+    position: relative;
+    padding: 22px 22px 18px;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+    box-shadow: 5px 6px 0 rgba(43, 43, 43, 0.14);
+  }
+  .sheet.left { transform: rotate(-0.35deg); }
+  .sheet.right { transform: rotate(0.35deg); }
+  .sheet::after {
+    content: "";
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 24px;
+    height: 24px;
+    background: linear-gradient(135deg, transparent 48%, #eee4d0 50%);
+    border-left: 2px solid var(--ink);
+    border-top: 2px solid var(--ink);
+  }
+  .tape {
+    position: absolute;
+    top: -13px;
+    left: 30px;
+    width: 92px;
+    height: 24px;
+    background: rgba(232, 220, 170, 0.82);
+    border: 1px solid rgba(170, 150, 100, 0.45);
+    transform: rotate(-5deg);
+    box-shadow: 0 1px 2px rgba(43, 43, 43, 0.08);
+  }
+  .sheet.right .tape { left: auto; right: 30px; transform: rotate(4deg); }
+
+  h2 {
+    display: inline-block;
+    margin: 0 0 4px;
+    font-size: 22px;
+    font-weight: normal;
+    background: linear-gradient(transparent 62%, #ffe08a 62%);
+    padding: 0 4px;
+  }
+  .note {
+    margin: 0 0 16px;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--ink-soft);
+  }
+  label {
+    display: block;
+    margin-bottom: 13px;
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+  input, textarea {
+    width: 100%;
+    margin-top: 6px;
+    padding: 8px 11px;
+    color: var(--ink);
+    font-family: "KaiTi", "STKaiti", cursive;
+    font-size: 15px;
+    line-height: 28px;
+    background-color: var(--paper);
+    background-image: repeating-linear-gradient(var(--paper) 0 27px, #e9e0cf 27px 28px);
+    border: 2px solid var(--ink);
+    border-radius: 12px 4px 14px 6px / 6px 14px 4px 12px;
+    outline: none;
+  }
+  input:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(217, 164, 65, 0.25); }
+  textarea { min-height: 112px; resize: vertical; }
+
+  button {
+    display: inline-block;
+    padding: 8px 26px;
+    color: var(--paper);
+    font-family: "KaiTi", "STKaiti", cursive;
+    font-size: 17px;
+    background: var(--red);
+    border: 2px solid var(--ink);
+    border-radius: 255px 12px 225px 12px / 12px 225px 12px 255px;
+    box-shadow: 3px 3px 0 var(--ink);
+    cursor: pointer;
+    transform: rotate(-0.6deg);
+  }
+  button:hover { transform: translate(1px, 1px) rotate(-0.6deg); box-shadow: 2px 2px 0 var(--ink); }
+  button:active { transform: translate(3px, 3px) rotate(-0.6deg); box-shadow: 0 0 0 var(--ink); }
+
+  pre {
+    margin: 16px 0 0;
+    padding: 12px 14px;
+    min-height: 76px;
+    max-height: 240px;
+    overflow: auto;
+    color: var(--ink);
+    background: var(--paper-deep);
+    border: 2px dashed var(--line);
+    border-radius: 10px 4px 12px 6px / 6px 12px 4px 10px;
+    font: 12.5px/1.65 ui-monospace, Consolas, "Courier New", monospace;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-top: 16px;
+    border-top: 2px solid var(--ink);
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .unlock {
+    padding: 5px 16px;
+    color: var(--red);
+    font-family: "KaiTi", "STKaiti", cursive;
+    font-size: 14px;
+    background: var(--paper);
+    border: 2px solid var(--red);
+    border-radius: 255px 10px 225px 10px / 10px 225px 10px 255px;
+    box-shadow: 2px 2px 0 var(--ink);
+    cursor: pointer;
+    transform: rotate(-0.6deg);
+  }
+  .unlock:hover { transform: translate(1px, 1px) rotate(-0.6deg); box-shadow: 1px 1px 0 var(--ink); }
+
+  @media (max-width: 780px) {
+    .page { padding: 22px 18px 20px 62px; }
+    .spiral { left: 18px; top: 32px; bottom: 32px; }
+    .spiral i { width: 10px; height: 10px; }
+    .masthead { flex-direction: column; align-items: flex-start; }
+    .mascot { align-self: flex-end; }
+    .chibi { width: 96px; height: 96px; }
+    main { grid-template-columns: 1fr; gap: 22px; }
+    .sheet.left, .sheet.right { transform: none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="spiral" aria-hidden="true">
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+  </div>
+
+  <header class="masthead">
+    <div>
+      <p class="kicker">REPORT NOTEBOOK · ASCIISYNC</p>
+      <h1>AsciiSync <span>报告同步</span></h1>
+    </div>
+    <div class="mascot">
+      <div class="bubble">报告写完了吗？</div>
+      <svg class="chibi" viewBox="0 0 140 140" fill="none" stroke="#2b2b2b" stroke-width="2.4"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M30 62c-2-26 18-44 40-44s42 18 40 46l-2 22c-1 9-8 14-16 14H48c-9 0-16-6-17-15z" fill="#3b3b3b"/>
+        <path d="M40 58c0-19 14-31 30-31s30 12 30 32c0 20-13 35-30 35S40 78 40 58z" fill="#fff5e6"/>
+        <path d="M38 56c4-20 19-31 34-30 17 1 30 13 31 32-9-11-19-15-28-15-11 0-21 6-28 17z" fill="#3b3b3b"/>
+        <path d="M54 64c2-4 7-4 9 0"/>
+        <path d="M78 64c2-4 7-4 9 0"/>
+        <path d="M48 73h7" stroke="#e59a9a" stroke-width="3"/>
+        <path d="M86 73h7" stroke="#e59a9a" stroke-width="3"/>
+        <path d="M64 79c2 3 6 3 8 0"/>
+        <path d="M50 96c-7 5-11 14-11 26h62c0-12-4-21-11-26" fill="#fffdf7"/>
+        <path d="M57 96l13 10 13-10"/>
+        <path d="M68 106l-4 12 4 8 4-8z" fill="#c0392b"/>
+        <path d="M92 112l16-18"/>
+        <path d="M104 92l10-10 6 6-10 10z" fill="#f0c96a"/>
+        <path d="M104 92l-4 12 10-6z" fill="#e6d7b0"/>
+        <path d="M112 38l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" stroke="#d9a441" fill="#ffe9a8"/>
+        <path d="M20 86l1 5 5 1-5 1-1 5-1-5-5-1 5-1z" stroke="#d9a441" fill="#ffe9a8"/>
+      </svg>
+    </div>
+  </header>
+
+  <main>
+    <section class="sheet left">
+      <span class="tape" aria-hidden="true"></span>
+      <h2>提交报告</h2>
+      <p class="note">把纯文本报告写入本地报告目录。</p>
+      <form id="report-form">
+        <label>报告 ID
+          <input id="report-id" placeholder="例如 daily-2026" autocomplete="off">
+        </label>
+        <label>报告内容
+          <textarea id="report-content" placeholder="报告正文…"></textarea>
+        </label>
+        <button type="submit">提交</button>
+      </form>
+      <pre id="report-out">等待提交…</pre>
+    </section>
+
+    <section class="sheet right">
+      <span class="tape" aria-hidden="true"></span>
+      <h2>加载报告</h2>
+      <p class="note">按 JSON 描述重新加载报告。</p>
+      <form id="load-form">
+        <label>加载描述
+          <textarea id="load-body" placeholder='{"@type":"..."}'></textarea>
+        </label>
+        <button type="submit">加载</button>
+      </form>
+      <pre id="load-out">等待加载…</pre>
+    </section>
+  </main>
+
+  <footer>
+    <span>— 报告簿 · 本地目录 /tmp/reports —</span>
+    <button id="unlock-btn" type="button" class="unlock">解除锁定</button>
+  </footer>
+</div>
+
+<script>
+  async function send(path, body) {
+    const resp = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: body,
+    });
+    return 'HTTP ' + resp.status + '\n\n' + (await resp.text());
+  }
+
+  document.getElementById('report-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const out = document.getElementById('report-out');
+    out.textContent = '提交中…';
+    try {
+      out.textContent = await send('/api/report', JSON.stringify({
+        id: document.getElementById('report-id').value.trim(),
+        content: document.getElementById('report-content').value,
+      }));
+    } catch (err) {
+      out.textContent = String(err);
+    }
+  });
+
+  document.getElementById('load-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const out = document.getElementById('load-out');
+    out.textContent = '加载中…';
+    try {
+      out.textContent = await send('/api/load', document.getElementById('load-body').value);
+    } catch (err) {
+      out.textContent = String(err);
+    }
+  });
+
+  document.getElementById('unlock-btn').addEventListener('click', async () => {
+    const out = document.getElementById('load-out');
+    out.textContent = '解除中…';
+    try {
+      const resp = await fetch('/api/unlock', { method: 'POST' });
+      out.textContent = 'HTTP ' + resp.status + '\n\n' + (await resp.text());
+    } catch (err) {
+      out.textContent = String(err);
+    }
+  });
+</script>
+</body>
+</html>

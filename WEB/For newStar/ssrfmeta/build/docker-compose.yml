@@ -1,0 +1,58 @@
+name: ssrf-metadata
+
+services:
+  web:
+    build: ./web
+    container_name: ssrf-web
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      OSS_URL: "http://oss:8082"
+      STS_URL: "http://sts:8081"
+      OSS_SERVICE_TOKEN: "${OSS_SERVICE_TOKEN:?run ./deploy.sh first}"
+    depends_on:
+      - imds
+    networks:
+      - ctf
+
+  imds:
+    build: ./imds
+    container_name: ssrf-imds
+    environment:
+      AK: "${AK:?run ./deploy.sh first}"
+      SK: "${SK:?run ./deploy.sh first}"
+      SESSION_TOKEN: "${SESSION_TOKEN:?run ./deploy.sh first}"
+      ROLE_NAME: "ctf-role"
+      INSTANCE_ID: "i-0ctf7a3e91d2"
+    networks:
+      ctf:
+        ipv4_address: 169.254.169.254
+
+  sts:
+    build: ./sts
+    container_name: ssrf-sts
+    environment:
+      AK: "${AK:?run ./deploy.sh first}"
+      SK: "${SK:?run ./deploy.sh first}"
+      TICKET_SECRET: "${TICKET_SECRET:?run ./deploy.sh first}"
+      TICKET_TTL: "300"
+    networks:
+      - ctf
+
+  oss:
+    build: ./oss
+    container_name: ssrf-oss
+    environment:
+      FLAG: "${GZCTF_FLAG:?GZCTF_FLAG is required}"
+      TICKET_SECRET: "${TICKET_SECRET:?run ./deploy.sh first}"
+      SERVICE_TOKEN: "${OSS_SERVICE_TOKEN:?run ./deploy.sh first}"
+    networks:
+      - ctf
+
+networks:
+  ctf:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 169.254.169.0/24
