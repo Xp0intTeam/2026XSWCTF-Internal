@@ -1,0 +1,69 @@
+*PPD-Adobe: "4.3"
+*FormatVersion: "4.3"
+*FileVersion: "4.1"
+*LanguageVersion: English
+*LanguageEncoding: ISOLatin1
+*PCFileName: "omx631.ppd"
+*Manufacturer: "Northwind Office Systems"
+*ModelName: "Northwind OfficeMatrix 631"
+*ShortNickName: "OfficeMatrix 631"
+*NickName: "Northwind OfficeMatrix 631 PS3"
+*PSVersion: "(3010.000) 550"
+*LanguageLevel: "3"
+*ColorDevice: True
+*DefaultColorSpace: RGB
+*FileSystem: False
+*Throughput: "24"
+*LandscapeOrientation: Plus90
+*VariablePaperSize: False
+*TTRasterizer: Type42
+*1284DeviceID: "MFG:Northwind;MDL:OfficeMatrix 631;CMD:PJL,POSTSCRIPT;"
+
+*% ---------------------------------------------------------------------------
+*% Northwind Office Systems - OfficeMatrix 631, service pack 1.4
+*%
+*% Device service components:
+*%     /opt/printer/bin/vendor-diagnostic     maintenance / self-test renderer
+*%
+*% Job handling (service pack 1.4 note):
+*%   Client-supplied job attributes are normalised into the device's internal
+*%   option string. That string is handed to the rendering pipeline as a single
+*%   argument, and each pipeline stage re-parses it independently.
+*%   Attribute values are therefore expected to carry plain printable text.
+*%   Pipeline stages report progress and warnings back to the device controller.
+*% ---------------------------------------------------------------------------
+
+*cupsFilter2: "application/vnd.cups-postscript application/vnd.cups-raw 0 -"
+*cupsFilter2: "application/vnd.cups-raw application/vnd.cups-raw 0 -"
+*cupsFilter2: "text/plain application/vnd.cups-raw 0 -"
+
+*OpenUI *PageSize/Media Size: PickOne
+*OrderDependency: 10 AnySetup *PageSize
+*DefaultPageSize: Letter
+*PageSize Letter/Letter: "<</PageSize[612 792]>>setpagedevice"
+*PageSize A4/A4: "<</PageSize[595 842]>>setpagedevice"
+*CloseUI: *PageSize
+
+*DefaultImageableArea: Letter
+*ImageableArea Letter: "12 12 600 780"
+*ImageableArea A4: "12 12 583 830"
+*DefaultPaperDimension: Letter
+*PaperDimension Letter: "612 792"
+*PaperDimension A4: "595 842"
+
+*OpenUI *Resolution/Output Resolution: PickOne
+*OrderDependency: 20 AnySetup *Resolution
+*DefaultResolution: 600dpi
+*Resolution 300dpi/300 DPI: "<</HWResolution[300 300]>>setpagedevice"
+*Resolution 600dpi/600 DPI: "<</HWResolution[600 600]>>setpagedevice"
+*CloseUI: *Resolution
+
+*DefaultColorSep: ProcessBlack.106lpi.600dpi/106 lpi / 600 dpi
+*OpenUI *Duplex/2-Sided Printing: PickOne
+*OrderDependency: 30 AnySetup *Duplex
+*DefaultDuplex: None
+*Duplex None/Off: "<</Duplex false>>setpagedevice"
+*Duplex DuplexNoTumble/Long-Edge Binding: "<</Duplex true /Tumble false>>setpagedevice"
+*CloseUI: *Duplex
+
+*cupsCommands: "Clean PrintSelfTestPage ReportLevels"

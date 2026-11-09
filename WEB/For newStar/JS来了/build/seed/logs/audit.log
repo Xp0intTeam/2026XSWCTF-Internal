@@ -1,0 +1,5 @@
+2026-11-07 09:04:11 AUDIT user=admin action=login result=success ip=10.10.8.21
+2026-11-07 09:04:12 AUDIT user=admin action=contacts.read result=success ip=10.10.8.21
+2026-11-07 09:08:03 AUDIT user=admin action=contacts.export result=denied reason=insufficient_privilege
+2026-11-07 09:21:06 AUDIT user=system action=ntp.sync result=success upstream=ntp1.js.local
+2026-11-07 09:30:20 AUDIT user=system action=log.rotate result=success file=portal.log

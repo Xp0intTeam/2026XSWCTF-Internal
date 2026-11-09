@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录 · RenderHub</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: #0f1420; color: #d7dde8; min-height: 100vh;
+      display: flex; justify-content: center; align-items: center; padding: 24px 16px;
+    }
+    .box {
+      width: 380px; background: #171e2e; border: 1px solid #26304a;
+      border-radius: 10px; padding: 32px;
+    }
+    h1 { font-size: 20px; color: #7ab8ff; margin-bottom: 4px; }
+    .sub { font-size: 12px; color: #6b7688; margin-bottom: 26px; }
+    label { display: block; font-size: 13px; color: #a8b6cf; margin: 14px 0 6px; }
+    input[type=text], input[type=password] {
+      width: 100%; background: #0d1220; color: #d7dde8;
+      border: 1px solid #2b3654; border-radius: 6px; padding: 10px;
+      font-size: 14px; outline: none;
+    }
+    input:focus { border-color: #4b6a9f; }
+    .captcha-row { display: flex; gap: 10px; align-items: center; }
+    .captcha-row input { flex: 1; letter-spacing: 4px; text-transform: uppercase; }
+    .captcha-row img {
+      height: 48px; width: 136px; border-radius: 6px; cursor: pointer;
+      border: 1px solid #2b3654; background: #0d1220;
+    }
+    .hint { font-size: 11px; color: #5d6981; margin-top: 4px; }
+    button {
+      width: 100%; padding: 12px; margin-top: 22px; font-size: 14px;
+      border: none; border-radius: 6px; cursor: pointer; font-weight: 600;
+      background: #2b5c9e; color: #fff;
+    }
+    button:hover { background: #3570bd; }
+    .msg { font-size: 12px; min-height: 18px; margin-top: 14px; text-align: center; }
+    .msg.err { color: #e07a7a; }
+  </style>
+</head>
+<body>
+<div class="box">
+  <h1>RenderHub 运维平台</h1>
+  <div class="sub">统一登录 · 节点公告(MOTD)管理</div>
+
+  <label for="username">账号</label>
+  <input type="text" id="username" autocomplete="off">
+
+  <label for="password">密码</label>
+  <input type="password" id="password">
+
+  <label for="captcha_text">验证码</label>
+  <div class="captcha-row">
+    <input type="text" id="captcha_text" maxlength="4" autocomplete="off">
+    <img id="captcha-img" alt="验证码加载中..." title="看不清?点击刷新">
+  </div>
+  <div class="hint">看不清?点击图片刷新</div>
+
+  <button id="login-btn">登 录</button>
+  <div class="msg" id="msg"></div>
+</div>
+
+<script>
+(function () {
+  var img = document.getElementById('captcha-img');
+  var msg = document.getElementById('msg');
+  var captchaId = '';
+
+  function setMsg(text) { msg.textContent = text || ''; msg.className = 'msg' + (text ? ' err' : ''); }
+
+  function refreshCaptcha() {
+    fetch('/login/captcha').then(function (r) { return r.json(); }).then(function (d) {
+      if ((d.code || 0) === 0) {
+        captchaId = d.captcha_id;
+        img.src = d.image_base64;
+        document.getElementById('captcha_text').value = '';
+        setMsg('');
+      } else {
+        setMsg('验证码加载失败,请刷新重试');
+      }
+    }).catch(function () { setMsg('验证码加载失败,请刷新重试'); });
+  }
+
+  img.addEventListener('click', refreshCaptcha);
+
+  document.getElementById('login-btn').addEventListener('click', function () {
+    var body = new URLSearchParams({
+      username: document.getElementById('username').value,
+      password: document.getElementById('password').value,
+      captcha_id: captchaId,
+      captcha_text: document.getElementById('captcha_text').value
+    });
+    fetch('/login', { method: 'POST', body: body }).then(function (r) { return r.json(); }).then(function (d) {
+      if ((d.code || 0) === 0) { location.href = '/'; return; }
+      setMsg(d.message || '登录失败');
+      refreshCaptcha();
+    }).catch(function () { setMsg('网络错误,请重试'); });
+  });
+
+  document.getElementById('password').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') document.getElementById('login-btn').click();
+  });
+
+  refreshCaptcha();
+})();
+</script>
+</body>
+</html>

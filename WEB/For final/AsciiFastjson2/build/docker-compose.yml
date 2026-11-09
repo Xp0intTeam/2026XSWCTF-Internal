@@ -1,0 +1,11 @@
+name: ascii-fastjson
+
+services:
+  app:
+    build: ./app
+    container_name: ascii-fastjson
+    ports:
+      - "1313:1313"
+    environment:
+      GZCTF_FLAG: "${GZCTF_FLAG:?GZCTF_FLAG is required}"
+    restart: unless-stopped

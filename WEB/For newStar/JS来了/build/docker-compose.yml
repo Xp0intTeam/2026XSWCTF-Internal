@@ -1,0 +1,10 @@
+services:
+  portal:
+    build:
+      context: .
+      args:
+        FLAG: "flag{p0rtal_ss0_byp4ss_rce_l0g_l34k}"
+    container_name: portal-ctf
+    ports:
+      - "18080:8000"
+    restart: unless-stopped

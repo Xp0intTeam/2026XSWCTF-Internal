@@ -1,0 +1,6 @@
+10.10.8.21 - - [07/Nov/2026:08:59:40 +0000] "GET / HTTP/1.1" 200 1842 "-" "Mozilla/5.0"
+10.10.8.21 - - [07/Nov/2026:09:02:41 +0000] "POST /api/auth/login HTTP/1.1" 200 612 "-" "Mozilla/5.0"
+10.10.8.21 - - [07/Nov/2026:09:02:42 +0000] "GET /api/contacts HTTP/1.1" 200 4821 "-" "Mozilla/5.0"
+10.10.8.35 - - [07/Nov/2026:09:11:18 +0000] "GET /api/contacts HTTP/1.1" 200 4821 "-" "Mozilla/5.0"
+10.10.8.35 - - [07/Nov/2026:09:12:03 +0000] "GET /static/js/app.js HTTP/1.1" 200 22104 "-" "Mozilla/5.0"
+10.10.8.21 - - [07/Nov/2026:09:45:10 +0000] "POST /api/auth/logout HTTP/1.1" 204 0 "-" "Mozilla/5.0"

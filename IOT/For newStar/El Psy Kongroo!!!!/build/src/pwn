@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+pwn — 未来道具研究所主控程序 (8号机「电话微波炉(暂定名)」)
+
+统一入口: 拉起管理控制台(Flask)与研究所网关(单端口多协议分流)。
+由 /app/src/start.sh 调起; GZCTF 动态 flag 已由 start.sh 写入 /app/flag。
+
+对外端口: 8080 (MQTT CONNECT 首字节恒为 0x10, HTTP 首字节恒为 ASCII, 按此分流)
+内部: 主控台 127.0.0.1:8000, mosquitto 127.0.0.1:18830 (由 start.sh 拉起)
+
+El Psy Kongroo.
+"""
+import os
+import sys
+import threading
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+os.chdir(BASE)
+sys.path.insert(0, BASE)
+
+import app as fglab        # noqa: E402  (主控台 + MQTT 遥测)
+import gateway              # noqa: E402  (单端口网关)
+
+
+def run_console():
+    fglab.threading.Thread(target=fglab.mqtt_setup, daemon=True).start()
+    bind = os.environ.get("HTTP_BIND", "127.0.0.1")
+    port = int(os.environ.get("HTTP_PORT", "8000"))
+    fglab.app.run(host=bind, port=port, threaded=True)
+
+
+if __name__ == "__main__":
+    print("=" * 60)
+    print(" 未来道具研究所 — 主控程序 pwn")
+    print(" 网关 0.0.0.0:8080  ->  HTTP(主控台) / MQTT(研究所总线)")
+    print(" EL PSY KONGROO.")
+    print("=" * 60)
+
+    t = threading.Thread(target=run_console, daemon=True)
+    t.start()
+
+    # 网关 (前台阻塞, 对外唯一端口 8080)
+    os.environ.setdefault("GATEWAY_PORT", "8080")
+    gateway.main()

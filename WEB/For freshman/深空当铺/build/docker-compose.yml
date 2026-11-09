@@ -1,0 +1,27 @@
+services:
+  deep-space:
+    build:
+      context: .
+    image: deep-space:local
+    init: true
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-8766}:8766"
+    environment:
+      PORT: "8766"
+      GZCTF_FLAG: "${GZCTF_FLAG:-}"
+      GZ_FLAG: "${GZ_FLAG:-}"
+      PAWN_DATA_DIR: "/data"
+    volumes:
+      - deep-space-data:/data
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8766/', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+volumes:
+  deep-space-data:

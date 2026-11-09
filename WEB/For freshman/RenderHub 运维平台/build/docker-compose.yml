@@ -1,0 +1,12 @@
+version: '3'
+services:
+  test:
+    build: .
+    environment:
+      # 仅为测试用flag
+      GZCTF_FLAG: "flag{renderhub_local_test}"
+    ports:
+      - 8000:8000
+    restart: unless-stopped
+    mem_limit: 256m
+    pids_limit: 128

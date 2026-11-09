@@ -1,0 +1,429 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource path="res://art/player_dot_half.png" type="Texture2D" id=1]
+[ext_resource path="res://src/Player.gd" type="Script" id=2]
+[ext_resource path="res://font/Roboto-Thin.ttf" type="FontFile" id=3]
+[ext_resource path="res://src/Main.gd" type="Script" id=4]
+[ext_resource path="res://src/ui/CanvasLayer.gd" type="Script" id=5]
+[ext_resource path="res://art/exit_button_white.png" type="Texture2D" id=6]
+[ext_resource path="res://art/restart_button_white.png" type="Texture2D" id=7]
+[ext_resource path="res://art/restart_button_grey.png" type="Texture2D" id=8]
+[ext_resource path="res://art/exit_button_grey.png" type="Texture2D" id=9]
+[ext_resource path="res://src/Camera.gd" type="Script" id=10]
+[ext_resource path="res://art/next_button_white.png" type="Texture2D" id=11]
+[ext_resource path="res://art/next_button_grey.png" type="Texture2D" id=12]
+
+[sub_resource type="Gradient" id=1]
+colors = PackedColorArray( 0, 1, 0.992157, 1, 0, 0.8, 0.847059, 0 )
+
+[sub_resource type="CircleShape2D" id=2]
+radius = 22.5923
+
+[node name="Node2D" type="Node2D"]
+script = ExtResource( 4 )
+
+[node name="ColorRect" type="ColorRect" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -37.0
+offset_right = 542.0
+offset_bottom = 1200.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color( 1, 0.439216, 0.439216, 1 )
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="trailing_tail" type="Line2D" parent="."]
+position = Vector2( 276, 892 )
+points = PackedVector2Array( 0.326996, -0.339111, -74.803, 75.7156 )
+width = 45.0
+default_color = Color( 0, 0.8, 0.847059, 1 )
+gradient = SubResource( 1 )
+joint_mode = 2
+round_precision = 100
+
+[node name="Player" type="Area2D" parent="."]
+position = Vector2( 276, 892 )
+collision_mask = 3
+script = ExtResource( 2 )
+
+[node name="player_dot" type="Sprite2D" parent="Player"]
+rotation = 0.785398
+scale = Vector2( 0.5, 0.5 )
+texture = ExtResource( 1 )
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
+shape = SubResource( 2 )
+
+[node name="Camera2D" type="Camera2D" parent="Player"]
+position = Vector2( -4, -337 )
+offset = Vector2( 0, -36 )
+enabled = true
+limit_left = 0
+limit_right = 540
+position_smoothing_enabled = true
+position_smoothing_speed = 7.0
+script = ExtResource( 10 )
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+script = ExtResource( 5 )
+
+[node name="score_label" type="Label" parent="CanvasLayer"]
+visible = false
+offset_left = -1.56128
+offset_top = 43.929
+offset_right = 537.439
+offset_bottom = 264.929
+theme_override_fonts/font = ExtResource( 3 )
+theme_override_font_sizes/font_size = 120
+theme_override_colors/font_color = Color( 0.494118, 0.494118, 0.494118, 1 )
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="score_label_shadow" type="Label" parent="CanvasLayer"]
+visible = false
+offset_left = 1.43872
+offset_top = 41.929
+offset_right = 540.439
+offset_bottom = 262.929
+theme_override_fonts/font = ExtResource( 3 )
+theme_override_font_sizes/font_size = 120
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="level_complete_text_shadow" type="Label" parent="CanvasLayer"]
+visible = false
+offset_left = 2.03784
+offset_top = 150.868
+offset_right = 539.038
+offset_bottom = 301.868
+theme_override_fonts/font = ExtResource( 3 )
+theme_override_font_sizes/font_size = 96
+theme_override_colors/font_color = Color( 0.494118, 0.494118, 0.494118, 1 )
+text = "Level Up!"
+horizontal_alignment = 1
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="level_complete_text" type="Label" parent="CanvasLayer"]
+visible = false
+offset_left = 4.03784
+offset_top = 148.868
+offset_right = 541.038
+offset_bottom = 299.868
+theme_override_fonts/font = ExtResource( 3 )
+theme_override_font_sizes/font_size = 96
+text = "Level Up!"
+horizontal_alignment = 1
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="title" type="Node" parent="CanvasLayer"]
+
+[node name="title_text_shadow" type="Label" parent="CanvasLayer/title"]
+offset_left = 0.344162
+offset_top = 157.656
+offset_right = 537.344
+offset_bottom = 308.656
+theme_override_fonts/font = ExtResource( 3 )
+theme_override_font_sizes/font_size = 96
+theme_override_colors/font_color = Color( 0.494118, 0.494118, 0.494118, 1 )
+text = "Dot Go!"
+horizontal_alignment = 1
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="title_text" type="Label" parent="CanvasLayer/title"]
+offset_left = 2.0
+offset_top = 156.0
+offset_right = 539.0
+offset_bottom = 307.0
+theme_override_fonts/font = ExtResource( 3 )
+theme_override_font_sizes/font_size = 96
+text = "Dot Go!"
+horizontal_alignment = 1
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="target_hint" type="Label" parent="CanvasLayer"]
+offset_left = 0.0
+offset_top = 340.0
+offset_right = 540.0
+offset_bottom = 396.0
+theme_override_fonts/font = ExtResource( 3 )
+theme_override_font_sizes/font_size = 36
+text = "Reach 999999 points!"
+horizontal_alignment = 1
+vertical_alignment = 1
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="start_button" type="Button" parent="CanvasLayer"]
+offset_left = 2.0
+offset_top = 756.0
+offset_right = 540.0
+offset_bottom = 1072.0
+focus_mode = 0
+theme_override_fonts/font = ExtResource( 3 )
+theme_override_font_sizes/font_size = 32
+shortcut_in_tooltip = false
+focus_mode = 0
+flat = true
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="button_text" type="Label" parent="CanvasLayer/start_button"]
+offset_left = -1.39663
+offset_top = 7.3844
+offset_right = 535.603
+offset_bottom = 45.3844
+theme_override_fonts/font = ExtResource( 3 )
+theme_override_font_sizes/font_size = 32
+text = "Tap to Start"
+horizontal_alignment = 1
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="tap_button" type="Button" parent="CanvasLayer"]
+visible = false
+offset_left = -1.0
+offset_top = -4.0
+offset_right = 544.0
+offset_bottom = 1203.0
+focus_mode = 0
+theme_override_fonts/font = ExtResource( 3 )
+theme_override_font_sizes/font_size = 32
+shortcut_in_tooltip = false
+focus_mode = 0
+flat = true
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="button_text" type="Label" parent="CanvasLayer/tap_button"]
+offset_left = -0.552674
+offset_top = 453.861
+offset_right = 536.447
+offset_bottom = 491.861
+theme_override_fonts/font = ExtResource( 3 )
+theme_override_font_sizes/font_size = 32
+horizontal_alignment = 1
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="end_game" type="Node" parent="CanvasLayer"]
+
+[node name="end_game_text_shadow" type="Label" parent="CanvasLayer/end_game"]
+visible = false
+offset_left = -1.0
+offset_top = 81.4905
+offset_right = 540.0
+offset_bottom = 420.491
+theme_override_fonts/font = ExtResource( 3 )
+theme_override_font_sizes/font_size = 80
+theme_override_colors/font_color = Color( 0.494118, 0.494118, 0.494118, 1 )
+text = "Score: 0"
+horizontal_alignment = 1
+vertical_alignment = 1
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="end_game_text" type="Label" parent="CanvasLayer/end_game"]
+visible = false
+offset_top = 79.4905
+offset_right = 541.0
+offset_bottom = 418.491
+theme_override_fonts/font = ExtResource( 3 )
+theme_override_font_sizes/font_size = 80
+text = "Score: 0"
+horizontal_alignment = 1
+vertical_alignment = 1
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="restart_button2" type="Button" parent="CanvasLayer"]
+visible = false
+offset_left = 336.581
+offset_top = 750.0
+offset_right = 548.581
+offset_bottom = 957.0
+scale = Vector2( 0.45, 0.45 )
+focus_mode = 0
+icon = ExtResource( 8 )
+flat = true
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="restart_button" type="Button" parent="CanvasLayer"]
+visible = false
+offset_left = 338.581
+offset_top = 750.0
+offset_right = 550.581
+offset_bottom = 957.0
+scale = Vector2( 0.45, 0.45 )
+focus_mode = 0
+icon = ExtResource( 7 )
+flat = true
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="back_button2" type="Button" parent="CanvasLayer"]
+visible = false
+offset_left = 113.425
+offset_top = 750.0
+offset_right = 325.425
+offset_bottom = 957.0
+scale = Vector2( 0.4, 0.4 )
+focus_mode = 0
+icon = ExtResource( 9 )
+flat = true
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="next_button2" type="Button" parent="CanvasLayer"]
+visible = false
+offset_left = 230.305
+offset_top = 727.245
+offset_right = 442.305
+offset_bottom = 934.245
+scale = Vector2( 0.4, 0.4 )
+focus_mode = 0
+icon = ExtResource( 12 )
+flat = true
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="next_button" type="Button" parent="CanvasLayer"]
+visible = false
+offset_left = 232.305
+offset_top = 724.245
+offset_right = 444.305
+offset_bottom = 931.245
+scale = Vector2( 0.4, 0.4 )
+focus_mode = 0
+icon = ExtResource( 11 )
+flat = true
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="back_button" type="Button" parent="CanvasLayer"]
+visible = false
+offset_left = 115.425
+offset_top = 750.0
+offset_right = 327.425
+offset_bottom = 957.0
+scale = Vector2( 0.4, 0.4 )
+focus_mode = 0
+icon = ExtResource( 6 )
+flat = true
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="story_mode_label" type="RichTextLabel" parent="CanvasLayer"]
+visible = false
+offset_left = 77.0
+offset_top = 664.0
+offset_right = 247.0
+offset_bottom = 722.0
+theme_override_fonts/normal_font = ExtResource( 3 )
+theme_override_font_sizes/normal_font_size = 48
+bbcode_enabled = true
+text = "[u]level 1-1[/u]"
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="endless_mode_label" type="RichTextLabel" parent="CanvasLayer"]
+visible = false
+offset_left = 302.754
+offset_top = 664.0
+offset_right = 463.754
+offset_bottom = 722.0
+theme_override_fonts/normal_font = ExtResource( 3 )
+theme_override_font_sizes/normal_font_size = 48
+bbcode_enabled = true
+text = "[u]endless[/u]"
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="story_mode_selector" type="Button" parent="CanvasLayer"]
+visible = false
+offset_left = 75.0
+offset_top = 662.0
+offset_right = 245.0
+offset_bottom = 725.0
+focus_mode = 0
+theme_override_fonts/font = ExtResource( 3 )
+theme_override_font_sizes/font_size = 48
+focus_mode = 0
+text = " "
+flat = true
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="endless_mode_selector" type="Button" parent="CanvasLayer"]
+visible = false
+offset_left = 296.811
+offset_top = 663.017
+offset_right = 466.811
+offset_bottom = 726.017
+focus_mode = 0
+theme_override_fonts/font = ExtResource( 3 )
+theme_override_font_sizes/font_size = 48
+focus_mode = 0
+flat = true
+__meta__ = {
+"_edit_use_anchors_": false
+}
+
+[node name="Timer" type="Timer" parent="."]
+wait_time = 0.5
+[connection signal="area_entered" from="Player" to="Player" method="_on_Player_area_entered"]
+[connection signal="end_signal" from="Player" to="." method="end_game"]
+[connection signal="finish_signal" from="Player" to="." method="finished_level"]
+[connection signal="back_signal" from="CanvasLayer" to="." method="to_main_screen"]
+[connection signal="endless_signal" from="CanvasLayer" to="." method="enable_endless_mode"]
+[connection signal="level_select_signal" from="CanvasLayer" to="." method="load_level_select_screen"]
+[connection signal="next_signal" from="CanvasLayer" to="." method="proceed_to_next_level"]
+[connection signal="restart_signal" from="CanvasLayer" to="." method="restart_game"]
+[connection signal="start_signal" from="CanvasLayer" to="." method="start_game"]
+[connection signal="story_signal" from="CanvasLayer" to="." method="enable_story_mode"]
+[connection signal="button_down" from="CanvasLayer/start_button" to="CanvasLayer" method="_on_start_button_button_down"]
+[connection signal="button_down" from="CanvasLayer/tap_button" to="Player" method="switch_direction"]
+[connection signal="pressed" from="CanvasLayer/restart_button2" to="CanvasLayer" method="_on_restart_button_pressed"]
+[connection signal="pressed" from="CanvasLayer/restart_button" to="CanvasLayer" method="_on_restart_button_pressed"]
+[connection signal="pressed" from="CanvasLayer/back_button2" to="CanvasLayer" method="_on_back_button_pressed"]
+[connection signal="pressed" from="CanvasLayer/next_button" to="CanvasLayer" method="_on_next_button_pressed"]
+[connection signal="pressed" from="CanvasLayer/back_button" to="CanvasLayer" method="_on_back_button_pressed"]
+[connection signal="pressed" from="CanvasLayer/story_mode_selector" to="CanvasLayer" method="_on_story_mode_selector_pressed"]
+[connection signal="pressed" from="CanvasLayer/endless_mode_selector" to="CanvasLayer" method="_on_endless_mode_selector_pressed"]
+[connection signal="timeout" from="Timer" to="." method="_on_Timer_timeout"]

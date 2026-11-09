@@ -13,7 +13,7 @@
 flag：静态
 
 Writeup：
-原文件是txt文件，用hex查看器打开，发现文件头是47 49 46 38 39 61（GIF89a）,所以把后缀改成.gif,之后往下滑，发现提示
+把8number.txt恢复成8number.zip，然后八位密码爆破，得到flag.txt，用hex查看器打开，发现文件头是47 49 46 38 39 61（GIF89a）,所以把后缀改成.gif,之后往下滑，发现提示
 ![hint](https://github.com/0xhakana-ptr/picx-images-hosting/raw/master/image.0b6f54.png)
 所以从偏移0xD开始，逐个读取调色板中每个颜色分量字节的最低位，按顺序拼成比特流，每8bit组成一个字节，转成字符，读到全0的字节时停止，前面拼出的字符串就是flag。
 exp:

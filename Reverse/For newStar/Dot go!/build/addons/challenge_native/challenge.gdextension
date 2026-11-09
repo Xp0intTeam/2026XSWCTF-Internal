@@ -1,0 +1,9 @@
+[configuration]
+
+entry_symbol = "challenge_library_init"
+compatibility_minimum = "4.5"
+
+[libraries]
+
+android.release.arm64 = "res://addons/challenge_native/bin/arm64/libchallenge.so"
+android.release.x86_64 = "res://addons/challenge_native/bin/x86_64/libchallenge.so"

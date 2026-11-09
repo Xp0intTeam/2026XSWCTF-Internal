@@ -1,0 +1,11 @@
+services:
+  imapd:
+    build: .
+    image: xswctf/imapd:latest
+    ports:
+      - "8000:8000"
+      - "10143:10143"
+    environment:
+      - GZCTF_FLAG=${GZCTF_FLAG:-${FLAG:-}}
+      - FLAG=${GZCTF_FLAG:-${FLAG:-}}
+    restart: unless-stopped

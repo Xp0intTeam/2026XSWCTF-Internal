@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <title>协作平台 · 留言板</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,500..700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+  <link rel="stylesheet" href="/static/gocaptcha.global.css" />
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <!-- 书眉 -->
+    <div class="running">
+      <span>PKG-OPS · 内部协作手册</span>
+      <span>内部资料 · 2026</span>
+    </div>
+
+    <!-- 版芯 -->
+    <header class="masthead">
+      <div>
+        <p class="kicker">Collaboration Hub · Internal Board</p>
+        <h1>内部留言板<span class="fullstop">。</span></h1>
+        <p class="subtitle">部门协作留言板 · 支持昵称留言 · 实时展示</p>
+      </div>
+      <div class="head-side">
+        <p class="status"><span class="led" aria-hidden="true"></span>Board Online · service ready</p>
+        <div class="stamp"><span class="stamp-k">内部</span><span class="stamp-v">资料</span></div>
+      </div>
+    </header>
+    <div class="rule-double" aria-hidden="true"></div>
+
+    <div class="layout">
+      <div>
+        <!-- 01 写留言 -->
+        <section>
+          <header class="chapter">
+            <span class="no" aria-hidden="true">01</span>
+            <h2>写留言</h2>
+            <span class="rule" aria-hidden="true"></span>
+            <span class="en">Post</span>
+          </header>
+          <form id="msgForm" class="msg-form" onsubmit="return false">
+            <div class="field">
+              <label for="nickInput">昵称</label>
+              <input id="nickInput" name="nick" placeholder="例如:运维小张" maxlength="20" />
+            </div>
+            <div class="field">
+              <label for="contentInput">留言内容</label>
+              <textarea id="contentInput" name="content" rows="5" placeholder="想说的话…"></textarea>
+            </div>
+
+            <!-- 02 安全验证 -->
+            <header class="chapter">
+              <span class="no" aria-hidden="true">02</span>
+              <h2>安全验证</h2>
+              <span class="rule" aria-hidden="true"></span>
+              <span class="en">Verify</span>
+            </header>
+            <div class="slider-box">
+              <div id="slide-wrap"></div>
+              <div class="slider-status" id="sliderStatus">拖动滑块完成验证,每次留言均需验证</div>
+            </div>
+
+            <div class="submit-block">
+              <button class="btn-upload" id="postBtn" type="button" disabled><span>请先完成滑块验证</span></button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <aside class="col-side">
+        <!-- 03 最新留言 -->
+        <section>
+          <header class="chapter">
+            <span class="no" aria-hidden="true">03</span>
+            <h2>最新留言</h2>
+            <span class="rule" aria-hidden="true"></span>
+            <span class="en">Latest</span>
+          </header>
+          <div id="messageList" class="message-list">{{MESSAGES}}</div>
+          <p class="log-note"><a href="/" style="text-decoration:none;border-bottom:1.5px solid rgba(168,84,58,.45);color:var(--terra-ink)">← 返回控制台</a></p>
+        </section>
+      </aside>
+    </div>
+
+    <div class="divider" aria-hidden="true"><span class="dia"></span></div>
+  </div>
+
+  <!-- 版权页 -->
+  <footer>
+    <div class="wrap">
+      <div class="rule-double" aria-hidden="true"></div>
+      <div class="colophon">
+        <p class="col-line"><span class="dia" aria-hidden="true"></span>Collaboration Hub · 内部协作平台 v2<span class="dia" aria-hidden="true"></span></p>
+        <p class="folio">— 01 —</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/static/gocaptcha.global.js"></script>
+  <script src="/static/board.js"></script>
+</body>
+</html>

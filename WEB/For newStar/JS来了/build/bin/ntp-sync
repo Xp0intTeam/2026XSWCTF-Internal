@@ -1,0 +1,6 @@
+#!/bin/sh
+# Lightweight NTP sync helper used by the portal admin console.
+# The production host normally delegates to chrony; this demo keeps a
+# stable command-line interface for the time-sync job.
+sleep 1
+exit 0

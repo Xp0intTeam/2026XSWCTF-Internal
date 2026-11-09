@@ -1,0 +1,11 @@
+__pycache__/
+.pytest_cache/
+*.pyc
+.runtime/
+tests/
+README.md
+requirements-dev.txt
+DESIGN.md
+.git/
+flag.txt
+localflag

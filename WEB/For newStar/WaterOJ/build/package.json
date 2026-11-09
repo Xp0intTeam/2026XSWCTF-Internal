@@ -1,0 +1,19 @@
+{
+  "name": "wateroj",
+  "version": "1.4.2",
+  "private": true,
+  "description": "WaterOJ - a small self-hosted online judge",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "judge": "node src/judge/daemon.js"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.14",
+    "formidable": "3.5.4",
+    "express": "^4.19.2",
+    "mingo": "^6.4.15",
+    "sanitize-filename": "^1.6.3",
+    "ws": "^8.17.0"
+  }
+}

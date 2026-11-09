@@ -1,0 +1,2 @@
+# prune judge caches that have not been used for three hours
+17 * * * * root find /var/cache/wateroj/cache -mindepth 2 -type d -mmin +180 -prune -exec rm -rf {} + >/dev/null 2>&1

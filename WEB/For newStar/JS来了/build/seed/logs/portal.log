@@ -1,0 +1,10 @@
+2026-11-07 08:59:12 INFO  portal starting, version=2.3.1
+2026-11-07 08:59:12 INFO  config loaded, env=production
+2026-11-07 08:59:13 INFO  database connected, path=/app/data/portal.db
+2026-11-07 08:59:13 INFO  static assets mounted, path=/app/static
+2026-11-07 09:02:41 INFO  user admin logged in, ip=10.10.8.21, agent=Mozilla/5.0
+2026-11-07 09:07:18 INFO  contact directory synced, count=30
+2026-11-07 09:15:52 INFO  audit log rotated, file=audit.log
+2026-11-07 09:21:06 INFO  ntp sync completed, upstream=ntp1.js.local
+2026-11-07 09:33:44 INFO  session cleanup finished, expired=12
+2026-11-07 09:45:10 INFO  user admin logged out, ip=10.10.8.21

@@ -1,0 +1,19 @@
+[package]
+name = "wasm-flag-checker"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+aes = "0.9"
+cbc = { version = "0.2", features = ["block-padding"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
