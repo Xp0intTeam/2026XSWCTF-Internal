@@ -14,6 +14,6 @@
 
 描述： Luo发现了一种新攻击，是什么呢？
 
-flag： flag{c0mm0n_pr1me_rs4_w1th_mumtaz_lu0_att4ck}
+flag： XSWCTF{c0mm0n_pr1me_rs4_w1th_mumtaz_lu0_att4ck}
 
 Writeup：  
