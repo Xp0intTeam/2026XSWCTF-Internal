@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 const unsigned char rcon[] = {0x00, 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1b, 0x36};
-char secret_key[16], flag[800], msg[1000];
+char secret_key[16], flag[1000];
 unsigned char round_keys[44][4], enc[1024];
 FILE *random_device;
 void random_device_init()
@@ -34,7 +34,7 @@ void random_bytes(void *const dest, const size_t len)
 	}
 	return;
 }
-void get_flag(const char *const path)
+size_t get_flag(const char *const path)
 {
 	FILE *const file = fopen(path, "r");
 	if (file == NULL)
@@ -80,7 +80,7 @@ void get_flag(const char *const path)
 		free(info);
 		exit(0x34);
 	}
-	return;
+	return len_flag;
 }
 void key_expansion()
 {
@@ -163,10 +163,7 @@ int main()
 		exit(0x01);
 	}
 	random_device_init();
-	get_flag("./flag");
-	strcpy(msg, "2026");
-	strcat(msg, flag);
-	const size_t len_msg = strlen(msg);
+	const size_t len_flag = get_flag("./flag");
 	random_bytes(secret_key, 16);
 	key_expansion();
 	unsigned char iv[16];
@@ -174,11 +171,11 @@ int main()
 	for (unsigned i = 0; i < 16; ++i)
 		enc[i] = iv[i];
 	unsigned char *p_enc = enc + 16;
-	for (size_t i = 0; i < len_msg;)
+	for (size_t i = 0; i < len_flag;)
 	{
 		aes_encrypt(iv);
-		for (unsigned j = 0; j < 16 && i < len_msg; ++i, ++j)
-			*(p_enc++) = msg[i] ^ iv[j];
+		for (unsigned j = 0; j < 16 && i < len_flag; ++i, ++j)
+			*(p_enc++) = flag[i] ^ iv[j];
 	}
 	for (const unsigned char *i = enc; i != p_enc; ++i)
 		printf("%02hhx", *i);
