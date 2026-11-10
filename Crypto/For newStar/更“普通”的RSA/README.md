@@ -12,6 +12,8 @@
 
 2.Mumtaz-Luo 攻击
 
+3.这是一道论文题
+
 描述： Luo发现了一种新攻击，是什么呢？
 
 flag： XSWCTF{c0mm0n_pr1me_rs4_w1th_mumtaz_lu0_att4ck}
