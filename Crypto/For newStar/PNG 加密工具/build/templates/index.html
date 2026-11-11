@@ -1,0 +1,349 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片 RSA 加密工具</title>
+    <style>
+        :root {
+            --bg: #f5f7fb;
+            --card: #ffffff;
+            --muted: #6b7280;
+            --primary: #2563eb;
+            --primary-soft: #dbeafe;
+            --border: #dfe7f2;
+            --danger: #dc2626;
+            --success: #16a34a;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 20px;
+            background: var(--bg);
+            color: #111827;
+        }
+        h1 { text-align: center; margin-bottom: 16px; }
+        .global-card, .panel {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .global-card { padding: 16px; margin-bottom: 16px; }
+        .row { display: flex; gap: 16px; margin-bottom: 16px; }
+        .panel { flex: 1; padding: 14px; min-height: 220px; }
+        .panel h3 { margin-top: 0; }
+        .panel-left { flex: 0.95; }
+        .panel-right { flex: 1.05; }
+        .section-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .badge { display: inline-block; padding: 4px 8px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); font-size: 12px; font-weight: bold; }
+        input[type="file"] { display: block; width: 100%; margin-top: 8px; }
+        button {
+            padding: 8px 12px; border: none; border-radius: 8px; cursor: pointer; background: var(--primary); color: white;
+        }
+        button.secondary { background: #6b7280; }
+        .info { color: var(--muted); font-size: 13px; margin-top: 8px; }
+        .status { margin-top: 10px; min-height: 24px; }
+        .status.error { color: var(--danger); }
+        .status.success { color: var(--success); }
+        .preview-box {
+            border: 1px dashed var(--border); border-radius: 10px; padding: 12px; min-height: 180px; display: flex; align-items: center; justify-content: center; background: #fafbff;
+        }
+        .preview-box img { max-width: 100%; max-height: 260px; border-radius: 8px; }
+        .file-card {
+            margin-top: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #fcfdff;
+        }
+        .file-icon { width: 44px; height: 44px; border-radius: 10px; background: #e0ebff; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+        .file-meta { flex: 1; }
+        .file-name { font-weight: 600; word-break: break-all; }
+        .file-size { color: var(--muted); font-size: 12px; }
+        .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+        .muted { color: var(--muted); font-size: 13px; }
+    </style>
+</head>
+<body>
+    <h1>图片 RSA 加密工具</h1>
+
+    <div class="global-card">
+        <div class="section-title">
+            <h3 style="margin: 0;">全局证书</h3>
+            <span class="badge">全局生效</span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end;">
+            <div style="flex:1; min-width:240px;">
+                <label for="pemInput">上传 RSA PEM 证书（公钥/私钥）</label>
+                <input id="pemInput" type="file" accept=".pem">
+            </div>
+            <div class="controls">
+                <button id="clearPemBtn" class="secondary">清除上传证书</button>
+                <div id="pemInfo" class="muted">当前使用默认公钥</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="panel panel-left">
+            <h3>上传图片（PNG）</h3>
+            <input id="imgInput" type="file" accept="image/png">
+            <div id="imgMessage" class="info">请先选择一张有效的 PNG 图片。</div>
+            <div class="preview-box" id="imgPreview" style="margin-top:10px;">
+                <span class="muted">未上传图片</span>
+            </div>
+        </div>
+
+        <div class="panel panel-right">
+            <div class="section-title">
+                <h3 style="margin: 0;">加密</h3>
+                <span class="badge">使用全局证书</span>
+            </div>
+            <div class="controls">
+                <button id="encryptBtn">加密图片</button>
+            </div>
+            <div id="encStatus" class="status"></div>
+            <div id="encResult"></div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="panel panel-left">
+            <h3>上传密文（.enc）</h3>
+            <input id="encInput" type="file" accept=".enc">
+            <div id="encMessage" class="info">请上传一个加密后的 .enc 文件。</div>
+            <div id="encMeta" class="file-card" style="display:none;"></div>
+        </div>
+
+        <div class="panel panel-right">
+            <div class="section-title">
+                <h3 style="margin: 0;">解密</h3>
+                <span class="badge">使用私钥证书</span>
+            </div>
+            <div class="controls">
+                <button id="decryptBtn">解密图片</button>
+            </div>
+            <div id="decStatus" class="status"></div>
+            <div id="decResult"></div>
+        </div>
+    </div>
+
+    <script>
+        const imgInput = document.getElementById('imgInput');
+        const imgMessage = document.getElementById('imgMessage');
+        const imgPreview = document.getElementById('imgPreview');
+        const encryptBtn = document.getElementById('encryptBtn');
+        const encStatus = document.getElementById('encStatus');
+        const encResult = document.getElementById('encResult');
+        const encInput = document.getElementById('encInput');
+        const encMessage = document.getElementById('encMessage');
+        const encMeta = document.getElementById('encMeta');
+        const decryptBtn = document.getElementById('decryptBtn');
+        const decStatus = document.getElementById('decStatus');
+        const decResult = document.getElementById('decResult');
+        const pemInput = document.getElementById('pemInput');
+        const clearPemBtn = document.getElementById('clearPemBtn');
+        const pemInfo = document.getElementById('pemInfo');
+
+        let selectedImage = null;
+        let selectedEnc = null;
+
+        function formatSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            const kb = bytes / 1024;
+            if (kb < 1024) return kb.toFixed(1) + ' KB';
+            return (kb / 1024).toFixed(1) + ' MB';
+        }
+
+        function setStatus(el, message, kind) {
+            el.textContent = message;
+            el.className = 'status';
+            if (kind === 'error') el.classList.add('error');
+            if (kind === 'success') el.classList.add('success');
+        }
+
+        function createFileCard(name, size, onSave) {
+            const card = document.createElement('div');
+            card.className = 'file-card';
+            card.innerHTML = `
+                <div class="file-icon">📄</div>
+                <div class="file-meta">
+                    <div class="file-name">${name}</div>
+                    <div class="file-size">${formatSize(size)}</div>
+                </div>
+                <button class="secondary" type="button">保存</button>
+            `;
+            card.querySelector('button').addEventListener('click', onSave);
+            return card;
+        }
+
+        function b64ToBlob(b64, mime = 'application/octet-stream') {
+            const byteChars = atob(b64);
+            const byteNumbers = new Array(byteChars.length);
+            for (let i = 0; i < byteChars.length; i += 1) {
+                byteNumbers[i] = byteChars.charCodeAt(i);
+            }
+            const byteArray = new Uint8Array(byteNumbers);
+            return new Blob([byteArray], { type: mime });
+        }
+
+        function saveBase64File(b64, filename) {
+            const blob = b64ToBlob(b64);
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        imgInput.addEventListener('change', () => {
+            const file = imgInput.files[0];
+            if (!file) {
+                imgPreview.innerHTML = '<span class="muted">未上传图片</span>';
+                selectedImage = null;
+                return;
+            }
+            selectedImage = file;
+            const url = URL.createObjectURL(file);
+            imgPreview.innerHTML = `<img src="${url}" alt="预览">`;
+            imgMessage.textContent = `${file.name} · ${formatSize(file.size)}`;
+            setTimeout(() => URL.revokeObjectURL(url), 3000);
+        });
+
+        encryptBtn.addEventListener('click', async () => {
+            if (!selectedImage) {
+                setStatus(encStatus, '请先上传一张 PNG 图片。', 'error');
+                encResult.innerHTML = '';
+                return;
+            }
+            const formData = new FormData();
+            formData.append('file', selectedImage);
+            setStatus(encStatus, '正在加密…', '');
+            encResult.innerHTML = '';
+            try {
+                const res = await fetch('/encrypt', { method: 'POST', body: formData });
+                const data = await res.json();
+                if (!data.success) {
+                    setStatus(encStatus, data.error || '加密失败', 'error');
+                    return;
+                }
+                const card = createFileCard(data.enc_name, data.enc_size, () => saveBase64File(data.enc_b64, data.enc_name));
+                encResult.innerHTML = '';
+                encResult.appendChild(card);
+                setStatus(encStatus, '加密成功。', 'success');
+            } catch (err) {
+                setStatus(encStatus, '请求失败: ' + err.message, 'error');
+            }
+        });
+
+        encInput.addEventListener('change', () => {
+            const file = encInput.files[0];
+            if (!file) {
+                encMeta.style.display = 'none';
+                encMessage.textContent = '请上传一个加密后的 .enc 文件。';
+                selectedEnc = null;
+                return;
+            }
+            selectedEnc = file;
+            encMeta.style.display = 'flex';
+            encMeta.innerHTML = `
+                <div class="file-icon">🔐</div>
+                <div class="file-meta">
+                    <div class="file-name">${file.name}</div>
+                    <div class="file-size">${formatSize(file.size)}</div>
+                </div>
+            `;
+            encMessage.textContent = `${file.name} · ${formatSize(file.size)}`;
+        });
+
+        decryptBtn.addEventListener('click', async () => {
+            if (!selectedEnc) {
+                setStatus(decStatus, '请先上传一个 .enc 文件。', 'error');
+                decResult.innerHTML = '';
+                return;
+            }
+            const formData = new FormData();
+            formData.append('file', selectedEnc);
+            setStatus(decStatus, '正在解密…', '');
+            decResult.innerHTML = '';
+            try {
+                const res = await fetch('/decrypt', { method: 'POST', body: formData });
+                const data = await res.json();
+                if (!data.success) {
+                    setStatus(decStatus, data.error || '解密失败', 'error');
+                    return;
+                }
+                const card = createFileCard(data.orig_name, data.size, () => saveBase64File(data.dec_b64, data.orig_name));
+                decResult.appendChild(card);
+                setStatus(decStatus, '解密成功。', 'success');
+            } catch (err) {
+                setStatus(decStatus, '请求失败: ' + err.message, 'error');
+            }
+        });
+
+        pemInput.addEventListener('change', async () => {
+            const file = pemInput.files[0];
+            if (!file) return;
+            const formData = new FormData();
+            formData.append('pem', file);
+            try {
+                const res = await fetch('/upload_pem', { method: 'POST', body: formData });
+                const data = await res.json();
+                if (!data.success) {
+                    setStatus(encStatus, data.error || '证书上传失败', 'error');
+                    return;
+                }
+                await refreshPemInfo();
+            } catch (err) {
+                setStatus(encStatus, '证书上传失败: ' + err.message, 'error');
+            }
+        });
+
+        clearPemBtn.addEventListener('click', async () => {
+            try {
+                const res = await fetch('/clear_pem', { method: 'POST' });
+                const data = await res.json();
+                if (data.success) {
+                    await refreshPemInfo();
+                }
+            } catch (err) {
+                setStatus(encStatus, '清除证书失败: ' + err.message, 'error');
+            }
+        });
+
+        async function refreshPemInfo() {
+            try {
+                const res = await fetch('/pem_info');
+                const data = await res.json();
+                if (data.mode === 'uploaded-private') {
+                    pemInfo.textContent = '当前使用上传的私钥证书';
+                } else if (data.mode === 'uploaded-public') {
+                    pemInfo.textContent = '当前使用上传的公钥证书';
+                } else {
+                    pemInfo.textContent = '当前使用默认公钥';
+                }
+            } catch (err) {
+                pemInfo.textContent = '无法读取证书状态';
+            }
+        }
+
+        refreshPemInfo();
+
+        async function fetchFlagEncryption() {
+            try {
+                const res = await fetch('/encrypt_flag');
+                const data = await res.json();
+                if (!data.success) {
+                    return;
+                }
+                const card = createFileCard(data.enc_name, data.enc_size, () => saveBase64File(data.enc_b64, data.enc_name));
+                encResult.innerHTML = '';
+                encResult.appendChild(card);
+            } catch (err) {
+                console.error('fetchFlagEncryption error', err);
+            }
+        }
+
+        (async () => { await refreshPemInfo(); await fetchFlagEncryption(); })();
+    </script>
+</body>
+</html>
