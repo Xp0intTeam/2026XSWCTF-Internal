@@ -59,5 +59,5 @@ for v in res:
         break
 
 from Crypto.Util.number import long_to_bytes
-print(long_to_bytes(int("".join(flag), 2), 22))
+print(long_to_bytes(int("".join(flag), 2)))
 ```
