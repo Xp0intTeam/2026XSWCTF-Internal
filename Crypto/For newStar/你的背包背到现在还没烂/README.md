@@ -25,7 +25,7 @@
 * **Writeup：** 
   
 造 (n+1)×(n+1) 矩阵 `L`：单位矩阵拼上权重列，最后一行收 `-c`。格 = `L` 的全部行向量整系数组合，而 flag 的 bit 向量 `x` 恰好是那个把尾列消零的组合系数：
-$$
+```math
 (x_1 \quad x_2 \quad \cdots \quad x_n \quad 1)
 \begin{pmatrix}
 1 & 0 & \cdots & 0 & b_1 \\
@@ -35,7 +35,7 @@ $$
 0 & 0 & \cdots & 0 & -c
 \end{pmatrix}
 = (x_1 \quad x_2 \quad \cdots \quad x_n \quad 0)
-$$
+```
 得到的 $x_1,x_2,...,x_n$对应的就是flag的每一个bit位
 
 exp如下（用sagemath运行）：
