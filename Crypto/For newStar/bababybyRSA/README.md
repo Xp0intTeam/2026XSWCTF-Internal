@@ -11,6 +11,6 @@
 1. HGCD
 
 * **描述：** 
-* **flag：** XSWCTF{JL2V0Uw-P-URl95zX449OM9705w-_NOS}
+* **flag：** xswctf{PB1p1UzHRk3aAC3NVpA4zv0PGUzAWb5G}
 * **Writeup：**
 
