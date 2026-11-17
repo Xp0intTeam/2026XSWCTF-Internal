@@ -43,6 +43,7 @@ dp =
 c =
 
 ## 解法一：费马小定理
+from math import gcd
 a = 2
 A = pow(a, e*dp - 1, n)
 p = gcd(A - 1, n)
