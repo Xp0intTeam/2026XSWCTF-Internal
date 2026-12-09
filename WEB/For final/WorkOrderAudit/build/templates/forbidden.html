@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block page %}forbidden{% endblock %}
+{% block title %}403 · 工单审核系统{% endblock %}
+{% block content %}
+<section class="sheet narrow">
+  <div class="sheet-head">
+    <h2>{{ title or '无权访问' }}</h2>
+    <span class="badge badge-admin">403</span>
+  </div>
+  <div class="alert bad">
+    <p class="alert-title">{{ message }}</p>
+    <p class="hint">当前账号：<code>{{ user['username'] if user else '未登录' }}</code></p>
+  </div>
+  <div class="button-row">
+    <a class="action ghost" href="{{ url_for('index') }}">返回首页</a>
+    <a class="action ghost" href="{{ url_for('login') }}">切换账号</a>
+  </div>
+</section>
+{% endblock %}

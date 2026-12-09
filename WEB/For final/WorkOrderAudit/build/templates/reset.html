@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block page %}reset{% endblock %}
+{% block title %}找回密码 · XSW 工单审核系统{% endblock %}
+{% block content %}
+<section class="sheet narrow">
+  <div class="sheet-head">
+    <h2>找回密码</h2>
+    <span class="meta-line">{{ reset_minutes }} 分钟内有效</span>
+  </div>
+  <p class="lead small">
+    输入你的站内账号，系统将向对应通知邮箱发送一次性密码重置链接。
+  </p>
+  {% if not user %}
+    <p class="hint">
+      当前未登录：系统将按请求中的 <code>notify_mailbox</code> 参数投递回执（留空则默认投递至该账号对应的 <code>@{{ mail_domain }}</code> 地址）。
+    </p>
+  {% endif %}
+
+  {% if result %}
+    <div class="alert {{ 'good' if result['ok'] else 'bad' }}">
+      <p class="alert-title">{{ result['message'] }}</p>
+      <dl class="kv">
+        <div><dt>账号</dt><dd><code>{{ result['account'] or '—' }}</code></dd></div>
+        <div><dt>通知邮箱</dt><dd><code>{{ result['mailbox'] or '—' }}</code></dd></div>
+        <div><dt>请求编号</dt><dd><code>{{ result['request_id'] }}</code></dd></div>
+      </dl>
+      {% if result['ok'] and user %}
+        <p class="hint">请前往 <a href="{{ url_for('inbox') }}">收件箱</a> 查收邮件。</p>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <form class="stack" method="post" action="{{ url_for('reset_request') }}" data-reset-form data-mail-domain="{{ mail_domain }}">
+    <label>账号
+      <input type="text" name="account" value="{{ account }}" required autocomplete="off" placeholder="输入用户名">
+    </label>
+    <input type="hidden" name="notify_mailbox" value="{{ notify_mailbox }}">
+    <div class="button-row">
+      <button class="action primary" type="submit">发送重置链接</button>
+      <a class="action ghost" href="{{ url_for('login') }}">返回登录</a>
+    </div>
+  </form>
+
+  <p class="hint">如需协助请联系 <code>{{ staff_mailbox }}</code>。</p>
+</section>
+{% endblock %}

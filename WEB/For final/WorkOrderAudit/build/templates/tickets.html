@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block page %}tickets{% endblock %}
+{% block title %}我的工单 · 工单审核系统{% endblock %}
+{% block content %}
+<section class="sheet">
+  <div class="sheet-head">
+    <h2>提交采购申请</h2>
+    <span class="meta-line">≤ {{ threshold }} 分自动审批 · 约 {{ interval }} 秒内完成</span>
+  </div>
+
+  {% if error %}<div class="alert bad">{{ error }}</div>{% endif %}
+
+  <form class="stack" method="post" action="{{ url_for('tickets') }}">
+    <div class="form-row">
+      <label>工单标题
+        <input type="text" name="title" value="{{ form['title'] }}" required maxlength="80" autocomplete="off" placeholder="例如：办公显示器采购">
+      </label>
+      <label>金额（分）
+        <input type="text" name="amount_cents" value="{{ form['amount_cents'] }}" required inputmode="numeric" pattern="[0-9]{1,8}" autocomplete="off" placeholder="4800">
+      </label>
+    </div>
+    <label>设备清单
+      <textarea name="equipment_list" rows="2" required maxlength="200" placeholder="物品名称与数量">{{ form['equipment_list'] }}</textarea>
+    </label>
+    <label>备注（选填）
+      <input type="text" name="public_note" value="{{ form['public_note'] }}" maxlength="200" autocomplete="off" placeholder="对外可见说明">
+    </label>
+    <div class="button-row">
+      <button class="action primary" type="submit">提交工单</button>
+      <span class="hint">结果将发往 <code>{{ user['mailbox'] }}</code></span>
+    </div>
+  </form>
+</section>
+
+<section class="sheet">
+  <div class="sheet-head">
+    <h2>我的工单</h2>
+    <span class="meta-line">共 {{ tickets | length }} 条</span>
+  </div>
+  {% if tickets %}
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>编号</th><th>标题</th><th>金额（分）</th><th>状态</th><th>处理说明</th><th>提交时间</th></tr>
+        </thead>
+        <tbody>
+          {% for ticket in tickets %}
+            <tr>
+              <td><code>#{{ ticket['id'] }}</code></td>
+              <td>{{ ticket['title'] }}</td>
+              <td>{{ ticket['amount_cents'] }}</td>
+              <td><span class="badge status-{{ ticket['status'] }}">{{ status_labels.get(ticket['status'], ticket['status']) }}</span></td>
+              <td class="wrap-cell">{{ ticket['decision_note'] or '等待后台审批' }}</td>
+              <td>{{ ticket['created_at'] | ts }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">暂无工单记录。</div>
+  {% endif %}
+</section>
+{% endblock %}

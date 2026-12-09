@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block page %}index{% endblock %}
+{% block title %}首页 · XSW 工单审核系统{% endblock %}
+{% block content %}
+
+<section class="opening">
+  <div>
+    <p class="eyebrow">XSW PROCUREMENT PORTAL</p>
+    <h1>内部采购申请<br>与通知服务</h1>
+    <p class="lead">
+      用于日常办公设备、耗材采购的线上申报与自动批复。审批结果统一投递至个人站内邮箱。
+    </p>
+    <div class="button-row">
+      {% if user %}
+        {% if user['role'] == 'staff' %}
+          <a class="action primary" href="{{ url_for('staff_templates') }}">进入模板管理</a>
+        {% else %}
+          <a class="action primary" href="{{ url_for('tickets') }}">发起采购申请</a>
+        {% endif %}
+        <a class="action ghost" href="{{ url_for('inbox') }}">查看收件箱</a>
+      {% else %}
+        <a class="action primary" href="{{ url_for('login') }}">登录平台</a>
+        <a class="action ghost" href="{{ url_for('register') }}">注册新账号</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <aside class="notice-card" aria-label="系统公告">
+    <p class="notice-title">办公公告</p>
+    <ul class="clean">
+      <li>新员工注册后自动开通 <code>@{{ mail_domain }}</code> 站内邮箱，用于接收业务回执。</li>
+      <li>小额采购（≤ {{ threshold }} 分）由审批服务自动批复，一般约 {{ interval }} 秒内完成并发送通知邮件。</li>
+      <li>通知邮件统一由 <code>{{ staff_mailbox }}</code> 发出，如遇格式或收信异常请联系采购部值班人员。</li>
+      <li>通知模板由值班人员维护：邮件主题与正文可直接编辑，也可指定一个「模板来源」文件作为正文来源，保存后立即影响下一封工单通知。</li>
+    </ul>
+  </aside>
+</section>
+
+<section class="sheet">
+  <div class="sheet-head">
+    <h2>申报流程</h2>
+    <span class="meta-line">站内自助办理</span>
+  </div>
+  <div class="steps-row">
+    <div class="step-item">
+      <span class="step-num">01</span>
+      <h3>填写采购单</h3>
+      <p class="hint">登录账号后，在「采购申请」填写品名、金额（分）、设备清单与备注信息。</p>
+    </div>
+    <div class="step-item">
+      <span class="step-num">02</span>
+      <h3>系统批复</h3>
+      <p class="hint">后台审批队列每 {{ interval }} 秒自动核验待审单据，超额单据将自动退回。</p>
+    </div>
+    <div class="step-item">
+      <span class="step-num">03</span>
+      <h3>查收通知</h3>
+      <p class="hint">无论批准或退回，系统均会向你的 <code>@{{ mail_domain }}</code> 收件箱发送回执。</p>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

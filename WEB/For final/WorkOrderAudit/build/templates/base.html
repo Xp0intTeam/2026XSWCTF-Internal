@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}采购工单审核系统{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+</head>
+<body data-page="{% block page %}{% endblock %}">
+  <header class="masthead">
+    <div class="wrap nav">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-mark">XSW</span>
+        <span>采购工单审核系统</span>
+      </a>
+      <nav aria-label="主导航">
+        <a href="{{ url_for('index') }}"{% if request.endpoint == 'index' %} class="active"{% endif %}>首页</a>
+        {% if user %}
+          {% if user['role'] == 'applicant' %}
+            <a href="{{ url_for('tickets') }}"{% if request.endpoint == 'tickets' %} class="active"{% endif %}>采购申请</a>
+          {% endif %}
+          <a href="{{ url_for('inbox') }}"{% if request.endpoint == 'inbox' %} class="active"{% endif %}>收件箱</a>
+          {% if user['role'] == 'staff' %}
+            <a href="{{ url_for('staff_templates') }}"{% if request.endpoint == 'staff_templates' %} class="active"{% endif %}>模板管理</a>
+          {% endif %}
+          <form class="inline-form" method="post" action="{{ url_for('logout') }}">
+            <button class="link-button" type="submit">退出（{{ user['username'] }}）</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('login') }}"{% if request.endpoint == 'login' %} class="active"{% endif %}>登录</a>
+          <a href="{{ url_for('register') }}"{% if request.endpoint == 'register' %} class="active"{% endif %}>注册</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <span>XSW 采购部 · 工单审核系统</span>
+      <span>通知服务 <code>{{ staff_mailbox }}</code></span>
+    </div>
+  </footer>
+</body>
+</html>

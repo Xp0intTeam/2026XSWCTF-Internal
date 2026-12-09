@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block page %}inbox{% endblock %}
+{% block title %}收件箱 · 工单审核系统{% endblock %}
+{% block content %}
+<section class="sheet">
+  <div class="sheet-head">
+    <h2>站内收件箱</h2>
+    <span class="meta-line"><code>{{ user['mailbox'] }}</code> · 共 {{ mails | length }} 封</span>
+  </div>
+
+  {% if mails %}
+    <ul class="mail-list">
+      {% for mail in mails %}
+        <li class="mail-card">
+          <div class="mail-head">
+            <h3>{{ mail['subject'] }}</h3>
+            <span class="tag {{ 'tag-reset' if mail['trigger_path'] == '密码找回' else 'tag-ticket' }}">{{ mail['trigger_path'] }}</span>
+          </div>
+          <div class="mail-meta">
+            <span>From: {{ staff_mailbox }}</span>
+            <span>To: {{ mail['recipient_mailbox'] }}</span>
+            <span>Date: {{ mail['created_at'] | ts }}</span>
+            <span>ID: {{ 'MAIL-%06d' | format(mail['id']) }}</span>
+          </div>
+          <pre class="mail-body">{{ mail['body'] }}</pre>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty-state">
+      收件箱暂无邮件。提交采购申请后，系统审批完成时会自动向你发送回执。
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

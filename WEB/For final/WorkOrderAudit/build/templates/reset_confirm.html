@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block page %}reset-confirm{% endblock %}
+{% block title %}设置新密码 · 工单审核系统{% endblock %}
+{% block content %}
+<section class="sheet narrow">
+  <div class="sheet-head">
+    <h2>设置新密码</h2>
+  </div>
+  {% if error %}
+    <div class="alert bad">
+      <p class="alert-title">{{ error }}</p>
+      <p class="hint"><a href="{{ url_for('reset_request') }}">重新发起找回</a></p>
+    </div>
+  {% elif done %}
+    <div class="alert good">
+      <p class="alert-title">账号 <code>{{ username }}</code> 的口令已更新。</p>
+      <p class="hint">重置链接已失效，<a href="{{ url_for('login') }}">前往登录</a>。</p>
+    </div>
+  {% else %}
+    <p class="lead small">
+      为账号 <code>{{ username }}</code> 设置新密码（链接有效至 <code>{{ expires_at | ts }}</code>）。
+    </p>
+    <form class="stack" method="post" action="{{ url_for('reset_confirm', token=token) }}">
+      <label>新密码
+        <input type="password" name="password" required minlength="6" autocomplete="new-password" placeholder="至少 6 位">
+      </label>
+      <label>确认新密码
+        <input type="password" name="confirm_password" required minlength="6" autocomplete="new-password">
+      </label>
+      <div class="button-row">
+        <button class="action primary" type="submit">保存新密码</button>
+      </div>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

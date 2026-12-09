@@ -1,0 +1,12 @@
+name: workorder-audit
+
+services:
+  app:
+    build: .
+    image: xswctf-final-workorder-audit
+    container_name: workorder-audit
+    ports:
+      - "8000:8000"
+    environment:
+      GZCTF_FLAG: "${GZCTF_FLAG:?GZCTF_FLAG is required}"
+    restart: unless-stopped
