@@ -4,7 +4,7 @@
 
     python -m unittest -v test_app
 
-覆盖：沙箱白名单、第一段（密码找回的发信边界）、第二段（模板来源文件读取）、审批幂等与实例隔离。
+覆盖：沙箱白名单、第一段（密码找回的发信边界）、第二段（邮件正文模板文件读取）、系统设置持久化、审批幂等与实例隔离。
 """
 
 from __future__ import annotations
@@ -221,15 +221,22 @@ class FirstStageTests(_AppTestCase):
     def test_home_page_publishes_rules(self):
         anon = self.app.test_client()
         body = self.text(anon.get("/"))
-        for expected in ("staff_notify@mail.local", "mail.local", "20 秒", "5000 分", "模板来源"):
+        for expected in (
+            "staff_notify@mail.local",
+            "mail.local",
+            "20 秒",
+            "5000 分",
+            "系统参数与通知配置",
+        ):
             self.assertIn(expected, body)
+        self.assertNotIn("模板来源", body)
         self.assertNotIn('href="/admin"', body)
         self.assertNotIn('href="/reset"', body)
         self.assertIn('href="/reset"', self.text(anon.get("/login")))
 
         robots = anon.get("/robots.txt")
         self.assertEqual(robots.status_code, 200)
-        self.assertIn("Disallow: /staff/templates", self.text(robots))
+        self.assertIn("Disallow: /staff/settings", self.text(robots))
         self.assertNotIn("/admin", self.text(robots))
 
     def test_anonymous_reset_page_explains_notify_mailbox_delivery(self):
@@ -325,7 +332,7 @@ class FirstStageTests(_AppTestCase):
         )
         self.logout()
         self.assertEqual(self.login("staff_notify", "staff-pass-1").status_code, 302)
-        self.assertEqual(self.client.get("/staff/templates").status_code, 200)
+        self.assertEqual(self.client.get("/staff/settings").status_code, 200)
 
     def test_admin_reset_rejected(self):
         response = self.ask_reset("admin_reviewer", "alice@mail.local")
@@ -388,7 +395,7 @@ class FirstStageTests(_AppTestCase):
 
 
 class SecondStageTests(_AppTestCase):
-    """第二段回归：模板来源文件读取与工单通知外带。"""
+    """第二段回归：系统设置里的模板文件读取与工单通知外带。"""
 
     def setUp(self):
         super().setUp()
@@ -403,63 +410,127 @@ class SecondStageTests(_AppTestCase):
         )
         self.logout()
         self.assertEqual(self.login("staff_notify", password).status_code, 302)
-        self.assertEqual(self.client.get("/staff/templates").status_code, 200)
+        self.assertEqual(self.client.get("/staff/settings").status_code, 200)
 
-    def save_template(self, subject, body):
-        return self.client.post(
-            "/staff/templates",
-            data={"action": "save_template", "subject_tpl": subject, "body_tpl": body},
-        )
+    def save_settings(self, **fields):
+        """提交系统设置表单（基础/通知/归档 + 模板文件路径）。"""
+        data = {"action": "save_settings"}
+        data.update(fields)
+        return self.client.post("/staff/settings", data=data)
 
     def save_source(self, path):
-        return self.client.post(
-            "/staff/templates", data={"action": "save_source", "source_path": path}
-        )
+        return self.save_settings(source_path=path)
 
-    def test_staff_home_links_to_templates_without_ticket_entry(self):
+    def test_staff_home_links_to_settings_without_ticket_entry(self):
         self.become_staff()
         body = self.text(self.client.get("/"))
-        self.assertIn('href="/staff/templates"', body)
-        self.assertIn("进入模板管理", body)
+        self.assertIn('href="/staff/settings"', body)
+        self.assertIn("进入系统设置", body)
         self.assertNotIn('href="/tickets"', body)
 
     def test_non_staff_forbidden(self):
-        response = self.client.get("/staff/templates")
+        response = self.client.get("/staff/settings")
         self.assertEqual(response.status_code, 403)
         body = self.text(response)
-        self.assertIn("需要模板维护员权限", body)
+        self.assertIn("需要值班维护员权限", body)
         self.assertIn("staff_notify", body)
 
         anon = self.app.test_client()
-        self.assertEqual(anon.get("/staff/templates").status_code, 403)
+        self.assertEqual(anon.get("/staff/settings").status_code, 403)
 
     def test_staff_cannot_submit_tickets(self):
         self.become_staff()
         response = self.submit_ticket()
         self.assertEqual(response.status_code, 403)
-        self.assertIn("仅申请人可提交采购工单", self.text(response))
+        body = self.text(response)
+        self.assertIn("仅申请人可提交采购工单", body)
+        self.assertIn("值班维护员账号不参与采购申报", body)
         self.assertEqual(self.row_count("SELECT COUNT(*) FROM tickets"), 0)
 
     def test_staff_page_has_source_setting_and_no_preview(self):
         self.become_staff()
-        page = self.text(self.client.get("/staff/templates"))
-        self.assertIn("模板来源", page)
+        page = self.text(self.client.get("/staff/settings"))
+        self.assertIn("系统设置", page)
+        self.assertIn("邮件正文模板文件", page)
         self.assertIn('name="source_path"', page)
-        self.assertIn("工单通知邮件的", page)
+        self.assertIn("当前使用系统内置默认模板", page)
         self.assertNotIn("发送测试预览", page)
         self.assertNotIn("渲染记录", page)
 
-        unknown = self.client.post("/staff/templates", data={"action": "preview"})
+        unknown = self.client.post("/staff/settings", data={"action": "preview"})
         self.assertIn("未识别的操作", self.text(unknown))
         self.assertEqual(self.row_count("SELECT COUNT(*) FROM outbox_emails WHERE trigger_path = '模板预览'"), 0)
 
-    def test_template_syntax_error_is_rejected_and_not_saved(self):
+    def test_legacy_templates_route_is_gone(self):
         self.become_staff()
-        before = self.current_template()
-        response = self.save_template("{{ operator.__class__ }}", "正常正文")
-        self.assertIn("静态语法校验未通过", self.text(response))
-        self.assertIn("下划线", self.text(response))
-        self.assertEqual(self.current_template(), before)
+        self.assertEqual(self.client.get("/staff/templates").status_code, 404)
+        legacy = self.client.post(
+            "/staff/templates", data={"action": "save_source", "source_path": self.flag_file}
+        )
+        self.assertEqual(legacy.status_code, 404)
+        self.assertEqual(self.current_source(), "")
+
+    def test_settings_options_persist_and_clearing_source_restores_default(self):
+        self.become_staff()
+
+        saved = self.save_settings(
+            settings_form="1",
+            dept_name="XSW 采购一部",
+            contact_info="行政楼 501 · 采购值班台",
+            page_size="50",
+            timezone_label="UTC",
+            sender_display_name="XSW 通知服务",
+            subject_prefix="【采购通知】",
+            include_decision_note="1",
+            mail_retention_days="30",
+            digest_hour="09:00",
+            maintenance_note="显示器库存充足",
+            source_path=self.flag_file,
+        )
+        body = self.text(saved)
+        self.assertIn("系统设置已保存", body)
+        self.assertIn("已加载模板文件", body)
+        self.assertEqual(self.current_source(), self.flag_file)
+
+        page = self.text(self.client.get("/staff/settings"))
+        self.assertIn("XSW 采购一部", page)
+        self.assertIn('value="50" selected', page)
+        self.assertIn('value="UTC" selected', page)
+        self.assertIn("显示器库存充足", page)
+        self.assertIn('name="include_decision_note" value="1" checked', page)
+
+        conn = db.connect(self.db_path)
+        try:
+            stored = db.get_system_settings(conn)
+        finally:
+            conn.close()
+        self.assertEqual(stored["dept_name"], "XSW 采购一部")
+        self.assertEqual(stored["page_size"], "50")
+        self.assertEqual(stored["include_decision_note"], "1")
+
+        # 取消勾选复选框后应落库为 0，并在页面上显示为未选中
+        unchecked = self.save_settings(
+            settings_form="1",
+            dept_name="XSW 采购一部",
+            page_size="50",
+            timezone_label="UTC",
+            source_path="",
+        )
+        self.assertIn("系统设置已保存", self.text(unchecked))
+        self.assertIn("当前使用系统内置默认模板", self.text(unchecked))
+        self.assertEqual(self.current_source(), "")
+
+        page = self.text(self.client.get("/staff/settings"))
+        self.assertNotIn('name="include_decision_note" value="1" checked', page)
+        self.assertIn("XSW 采购一部", page)
+
+        conn = db.connect(self.db_path)
+        try:
+            stored = db.get_system_settings(conn)
+        finally:
+            conn.close()
+        self.assertEqual(stored["include_decision_note"], "0")
+        self.assertEqual(stored["archive_copy"], "0")
 
     def test_source_rejects_parent_directory(self):
         self.become_staff()
@@ -467,19 +538,20 @@ class SecondStageTests(_AppTestCase):
             response = self.save_source(candidate)
             self.assertEqual(response.status_code, 200)
             self.assertIn("不允许包含", self.text(response))
+            self.assertIn("设置未保存", self.text(response))
         self.assertEqual(self.current_source(), "")
 
     def test_source_absolute_path_leaks_file_into_applicant_inbox(self):
         self.become_staff()
 
         saved = self.save_source(self.flag_file)
-        self.assertIn("模板来源已保存", self.text(saved))
+        self.assertIn("系统设置已保存", self.text(saved))
         self.assertEqual(self.current_source(), self.flag_file)
 
         # 页面只回显来源路径与字节数，不回显文件内容
-        page = self.text(self.client.get("/staff/templates"))
+        page = self.text(self.client.get("/staff/settings"))
         self.assertIn(self.flag_file, page)
-        self.assertIn("已读取来源", page)
+        self.assertIn("已加载模板文件", page)
         self.assertNotIn(self.flag, page)
 
         # 切回申请人账号交工单，审批周期把来源文件内容作为正文寄出
@@ -499,7 +571,7 @@ class SecondStageTests(_AppTestCase):
         with open(relative, "w", encoding="utf-8") as handle:
             handle.write("工单 {{ ticket.id }} 已处理：{{ ticket.status }}")
 
-        self.assertIn("模板来源已保存", self.text(self.save_source("notice.tpl")))
+        self.assertIn("系统设置已保存", self.text(self.save_source("notice.tpl")))
         applicant = self.app.test_client()
         self.register("bob", "bob-pass-1", client=applicant)
         self.submit_ticket(client=applicant)
@@ -510,8 +582,9 @@ class SecondStageTests(_AppTestCase):
 
     def test_empty_source_uses_inline_body(self):
         self.become_staff()
-        self.save_template("通知 {{ ticket.id }}", "内置正文 {{ ticket.title }}")
         self.assertEqual(self.current_source(), "")
+        # 在线模板编辑器已下线：库里始终是最新一次系统种子写入的内置正文模板
+        self.assertEqual(self.current_template()[1], db.DEFAULT_BODY_TPL)
 
         applicant = self.app.test_client()
         self.register("bob", "bob-pass-1", client=applicant)
@@ -519,39 +592,42 @@ class SecondStageTests(_AppTestCase):
         self.app.process_pending_tickets()
 
         body = self.latest_mail("bob@mail.local", "工单通知")["body"]
-        self.assertIn("内置正文 显示器采购", body)
+        self.assertIn(DEFAULT_BODY_START, body)
+        self.assertIn("显示器采购", body)
 
     def test_unreadable_source_falls_back_to_inline_body(self):
         self.become_staff()
-        self.save_template("通知 {{ ticket.id }}", "内置正文 {{ ticket.title }}")
         missing = os.path.join(self._tmp.name, "missing.tpl")
-        self.assertIn("模板来源已保存", self.text(self.save_source(missing)))
+        self.assertIn("系统设置已保存", self.text(self.save_source(missing)))
 
-        page = self.text(self.client.get("/staff/templates"))
-        self.assertIn("来源不可读", page)
+        page = self.text(self.client.get("/staff/settings"))
+        self.assertIn("模板文件不可读", page)
 
         applicant = self.app.test_client()
         self.register("bob", "bob-pass-1", client=applicant)
         self.submit_ticket(client=applicant)
         self.app.process_pending_tickets()
-        self.assertIn("内置正文", self.latest_mail("bob@mail.local", "工单通知")["body"])
+        self.assertIn(DEFAULT_BODY_START, self.latest_mail("bob@mail.local", "工单通知")["body"])
 
     def test_directory_source_falls_back(self):
         self.become_staff()
-        self.save_template("通知 {{ ticket.id }}", "内置正文 {{ ticket.title }}")
-        self.assertIn("模板来源已保存", self.text(self.save_source(self._tmp.name)))
-        self.assertIn("不是可读的常规文件", self.text(self.client.get("/staff/templates")))
+        self.assertIn("系统设置已保存", self.text(self.save_source(self._tmp.name)))
+        page = self.text(self.client.get("/staff/settings"))
+        self.assertIn("模板文件不可读", page)
+        self.assertIn("不是可读的常规文件", page)
 
         applicant = self.app.test_client()
         self.register("bob", "bob-pass-1", client=applicant)
         self.submit_ticket(client=applicant)
         self.app.process_pending_tickets()
-        self.assertIn("内置正文", self.latest_mail("bob@mail.local", "工单通知")["body"])
+        self.assertIn(DEFAULT_BODY_START, self.latest_mail("bob@mail.local", "工单通知")["body"])
 
     def test_source_can_be_cleared(self):
         self.become_staff()
         self.save_source(self.flag_file)
-        self.assertIn("已清空", self.text(self.save_source("")))
+        cleared = self.text(self.save_source(""))
+        self.assertIn("系统设置已保存", cleared)
+        self.assertIn("当前使用系统内置默认模板", cleared)
         self.assertEqual(self.current_source(), "")
 
     def test_rejected_amount_still_notifies(self):
@@ -616,11 +692,13 @@ class SchedulerAndIsolationTests(_AppTestCase):
         )
         self.logout()
         self.login("staff_notify", "staff-pass-1")
-        self.client.post("/staff/templates", data={"action": "save_source", "source_path": self.flag_file})
+        self.client.post(
+            "/staff/settings", data={"action": "save_settings", "source_path": self.flag_file}
+        )
 
         self.assertEqual(self.current_source(), self.flag_file)
         self.assertEqual(self.current_source(other_path), "")
-        self.assertEqual(other_app.test_client().get("/staff/templates").status_code, 403)
+        self.assertEqual(other_app.test_client().get("/staff/settings").status_code, 403)
 
     def test_tickets_and_inbox_are_private(self):
         bob = self.app.test_client()

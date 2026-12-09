@@ -17,7 +17,7 @@ from flask import Flask, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import db
-from sandbox import MAX_TEMPLATE_BYTES, render_template_safe, validate_template
+from sandbox import MAX_TEMPLATE_BYTES, render_template_safe
 
 USERNAME_RE = re.compile(r"^[a-z][a-z0-9_]{2,23}$")
 APPROVAL_THRESHOLD_CENTS = db.APPROVAL_THRESHOLD_CENTS
@@ -128,25 +128,24 @@ def create_app(
         return int(cursor.lastrowid)
 
     def _read_template_source(raw: str) -> tuple[str | None, str]:
-        """读取「模板来源」文件，返回 (正文模板, 状态说明)。
+        """读取自定义邮件正文模板文件，返回 (正文模板, 状态说明)。
 
-        空串表示没有设置来源，返回 (None, ...) 让调用方使用内置正文模板。
-        相对名按 ``TEMPLATE_DIR`` 拼接；运维也可以直接给出绝对路径。
+        空串表示未指定外部模板，返回 (None, ...) 让调用方使用内置正文模板。
         """
         if not raw:
-            return None, "未设置模板来源，正文使用内置模板。"
+            return None, "当前使用系统内置默认模板。"
         candidate = os.path.join(app.config["TEMPLATE_DIR"], raw)
         if not os.path.isfile(candidate):
             # 只接受常规文件：目录、FIFO、字符设备一律当不可读，
-            # 避免“来源”指向管道或设备时把 worker 线程挂死。
-            return None, "来源不可读：%s（不是可读的常规文件），本次回落内置正文模板。" % candidate
+            # 避免指向管道或设备时把 worker 线程挂死。
+            return None, "模板文件不可读：%s（不是可读的常规文件），将回落内置模板。" % candidate
         try:
             with open(candidate, "rb") as handle:
                 payload = handle.read(MAX_SOURCE_BYTES)
         except OSError as exc:
             reason = getattr(exc, "strerror", None) or "读取失败"
-            return None, "来源不可读：%s（%s），本次回落内置正文模板。" % (candidate, reason)
-        return payload.decode("utf-8", "replace"), "已读取来源 %s（%d 字节）。" % (
+            return None, "模板文件不可读：%s（%s），将回落内置模板。" % (candidate, reason)
+        return payload.decode("utf-8", "replace"), "已加载模板文件：%s（%d 字节）。" % (
             candidate,
             len(payload),
         )
@@ -621,7 +620,7 @@ def create_app(
                     user=user,
                     title="403 · 仅申请人可提交采购工单",
                     message=(
-                        "模板维护员账号不参与采购申报，请切换到申请人账号提交工单。"
+                        "值班维护员账号不参与采购申报，请切换到申请人账号提交工单。"
                     ),
                 ),
                 403,
@@ -688,110 +687,110 @@ def create_app(
             interval=int(app.config["APPROVAL_INTERVAL"]),
         )
 
-    # --------------------------------------------------------------- 模板管理
-    def _template_errors(subject_tpl: str, body_tpl: str) -> list[str]:
-        errors = ["主题模板：%s" % item for item in validate_template(subject_tpl)]
-        errors.extend("正文模板：%s" % item for item in validate_template(body_tpl))
-        return errors
+    # --------------------------------------------------------------- 系统设置
+    ALLOWED_PAGE_SIZES = ("10", "20", "50")
+    ALLOWED_TIMEZONES = ("Asia/Shanghai", "UTC")
+    ALLOWED_RETENTIONS = ("30", "90", "180", "0")
+    ALLOWED_DIGEST_HOURS = ("off", "09:00", "18:00")
 
-    @app.route("/staff/templates", methods=("GET", "POST"))
-    def staff_templates():
+    @app.route("/staff/settings", methods=("GET", "POST"))
+    def staff_settings():
         user = _current_user()
         if user is None or user["role"] != "staff":
             return (
                 render_template(
                     "forbidden.html",
                     user=user,
-                    title="403 · 需要模板维护员权限",
-                    message="需要模板维护员权限（值班账号 %s）。" % db.STAFF_USERNAME,
+                    title="403 · 需要值班维护员权限",
+                    message="需要值班维护员权限（值班账号 %s）。" % db.STAFF_USERNAME,
                 ),
                 403,
             )
 
         conn = _conn()
         try:
-            template = db.active_template(conn)
-            subject_tpl = template["subject_tpl"]
-            body_tpl = template["body_tpl"]
-            updated_by = template["updated_by"]
-            updated_at = template["updated_at"]
+            settings = db.get_system_settings(conn)
+            updated_by, updated_at = db.get_settings_audit(conn)
             source_path = db.get_template_source(conn)
         finally:
             conn.close()
 
-        errors: list[str] = []
         notice = None
         notice_is_error = False
+        form_source_path = source_path
 
         if request.method == "POST":
-            action = request.form.get("action", "")
+            action = (request.form.get("action") or "save_settings").strip()
 
-            if action == "save_template":
-                subject_tpl = request.form.get("subject_tpl") or ""
-                body_tpl = request.form.get("body_tpl") or ""
-                errors = _template_errors(subject_tpl, body_tpl)
-                if errors:
-                    notice = "模板未保存：静态语法校验未通过。"
-                    notice_is_error = True
-                else:
-                    conn = _conn()
-                    try:
-                        conn.execute(
-                            "UPDATE mail_templates SET subject_tpl = ?, body_tpl = ?, "
-                            "updated_by = ?, updated_at = ? WHERE id = ?",
-                            (
-                                subject_tpl,
-                                body_tpl,
-                                user["username"],
-                                db.now_iso(),
-                                int(template["id"]),
-                            ),
-                        )
-                        conn.commit()
-                    finally:
-                        conn.close()
-                    updated_by = user["username"]
-                    updated_at = db.now_iso()
-                    notice = "模板已保存并立即生效。"
-            elif action == "save_source":
-                raw = (request.form.get("source_path") or "").strip()
+            if action != "save_settings":
+                notice = "未识别的操作。"
+                notice_is_error = True
+            else:
+                full_form = request.form.get("settings_form") == "1"
+                candidate_settings = dict(settings)
+
+                def _text_field(name: str, max_len: int) -> None:
+                    if name in request.form:
+                        candidate_settings[name] = (request.form.get(name) or "").strip()[:max_len]
+
+                def _choice_field(name: str, allowed: tuple[str, ...]) -> None:
+                    if name in request.form:
+                        val = (request.form.get(name) or "").strip()
+                        if val in allowed:
+                            candidate_settings[name] = val
+
+                _text_field("dept_name", 40)
+                _text_field("contact_info", 80)
+                _text_field("sender_display_name", 40)
+                _text_field("subject_prefix", 30)
+                _text_field("maintenance_note", 120)
+                _choice_field("page_size", ALLOWED_PAGE_SIZES)
+                _choice_field("timezone_label", ALLOWED_TIMEZONES)
+                _choice_field("mail_retention_days", ALLOWED_RETENTIONS)
+                _choice_field("digest_hour", ALLOWED_DIGEST_HOURS)
+
+                for flag_key in ("include_decision_note", "archive_copy"):
+                    if full_form:
+                        candidate_settings[flag_key] = "1" if request.form.get(flag_key) else "0"
+                    elif flag_key in request.form:
+                        candidate_settings[flag_key] = "1" if request.form.get(flag_key) == "1" else "0"
+
+                raw = (
+                    (request.form.get("source_path") or "").strip()
+                    if "source_path" in request.form
+                    else source_path
+                )
+                form_source_path = raw
+                settings = candidate_settings
+
                 if ".." in raw:
-                    notice = "模板来源未保存：路径不允许包含 ..。"
+                    notice = "设置未保存：模板文件路径不允许包含 ..。"
                     notice_is_error = True
                 elif len(raw) > 200:
-                    notice = "模板来源未保存：路径长度不超过 200 字符。"
+                    notice = "设置未保存：模板文件路径长度不超过 200 字符。"
                     notice_is_error = True
                 else:
                     conn = _conn()
                     try:
+                        updated_at = db.save_system_settings(conn, settings, user["username"])
                         db.set_template_source(conn, raw)
                         conn.commit()
                     finally:
                         conn.close()
+                    updated_by = user["username"]
                     source_path = raw
-                    notice = (
-                        "模板来源已保存，下一封工单通知的正文将读取该文件。"
-                        if raw
-                        else "模板来源已清空，正文恢复使用上方正文模板。"
-                    )
-            else:
-                notice = "未识别的操作。"
-                notice_is_error = True
+                    notice = "系统设置已保存。"
 
         _source_text, source_status = _read_template_source(source_path)
 
         return render_template(
-            "staff_templates.html",
+            "staff_settings.html",
             user=user,
-            subject_tpl=subject_tpl,
-            body_tpl=body_tpl,
+            settings=settings,
             updated_by=updated_by,
             updated_at=updated_at,
-            source_path=source_path,
+            source_path=form_source_path,
             source_status=source_status,
-            template_dir=app.config["TEMPLATE_DIR"],
-            max_template_bytes=MAX_TEMPLATE_BYTES,
-            errors=errors,
             notice=notice,
             notice_is_error=notice_is_error,
         )
@@ -799,7 +798,7 @@ def create_app(
     @app.route("/robots.txt")
     def robots_txt():
         return (
-            "User-agent: *\nDisallow: /staff/templates\nDisallow: /tickets\n",
+            "User-agent: *\nDisallow: /staff/settings\nDisallow: /tickets\n",
             200,
             {"Content-Type": "text/plain; charset=utf-8"},
         )

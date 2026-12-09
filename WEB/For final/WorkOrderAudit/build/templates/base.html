@@ -22,7 +22,7 @@
           {% endif %}
           <a href="{{ url_for('inbox') }}"{% if request.endpoint == 'inbox' %} class="active"{% endif %}>收件箱</a>
           {% if user['role'] == 'staff' %}
-            <a href="{{ url_for('staff_templates') }}"{% if request.endpoint == 'staff_templates' %} class="active"{% endif %}>模板管理</a>
+            <a href="{{ url_for('staff_settings') }}"{% if request.endpoint == 'staff_settings' %} class="active"{% endif %}>系统设置</a>
           {% endif %}
           <form class="inline-form" method="post" action="{{ url_for('logout') }}">
             <button class="link-button" type="submit">退出（{{ user['username'] }}）</button>

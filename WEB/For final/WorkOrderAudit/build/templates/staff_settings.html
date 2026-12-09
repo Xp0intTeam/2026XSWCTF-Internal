@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block page %}staff{% endblock %}
+{% block title %}系统设置 · 工单审核系统{% endblock %}
+{% block content %}
+<section class="sheet">
+  <div class="sheet-head">
+    <h2>系统设置 <span class="badge badge-staff">Staff</span></h2>
+    <span class="meta-line">上次更新：{{ updated_by }} · {{ updated_at | ts }}</span>
+  </div>
+  <p class="lead small">
+    维护平台常规展示、通知邮件偏好及日常归档参数，保存后即时生效。
+  </p>
+
+  {% if notice %}<div class="alert {{ 'bad' if notice_is_error else 'good' }}">{{ notice }}</div>{% endif %}
+
+  <form class="stack" method="post" action="{{ url_for('staff_settings') }}">
+    <input type="hidden" name="settings_form" value="1">
+
+    <fieldset class="settings-group">
+      <legend>基础与展示</legend>
+      <div class="grid-2">
+        <label>部门显示名称
+          <input type="text" name="dept_name" maxlength="40" value="{{ settings['dept_name'] }}" autocomplete="off">
+        </label>
+        <label>值班联系信息
+          <input type="text" name="contact_info" maxlength="80" value="{{ settings['contact_info'] }}" autocomplete="off">
+        </label>
+      </div>
+      <div class="grid-2">
+        <label>列表每页显示条数
+          <select name="page_size">
+            <option value="10"{% if settings['page_size'] == '10' %} selected{% endif %}>10 条 / 页</option>
+            <option value="20"{% if settings['page_size'] == '20' %} selected{% endif %}>20 条 / 页</option>
+            <option value="50"{% if settings['page_size'] == '50' %} selected{% endif %}>50 条 / 页</option>
+          </select>
+        </label>
+        <label>界面时区
+          <select name="timezone_label">
+            <option value="Asia/Shanghai"{% if settings['timezone_label'] == 'Asia/Shanghai' %} selected{% endif %}>Asia/Shanghai (UTC+8)</option>
+            <option value="UTC"{% if settings['timezone_label'] == 'UTC' %} selected{% endif %}>UTC</option>
+          </select>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="settings-group">
+      <legend>通知与邮件</legend>
+      <div class="grid-2">
+        <label>发件人显示名
+          <input type="text" name="sender_display_name" maxlength="40" value="{{ settings['sender_display_name'] }}" autocomplete="off">
+        </label>
+        <label>邮件主题前缀
+          <input type="text" name="subject_prefix" maxlength="30" value="{{ settings['subject_prefix'] }}" autocomplete="off">
+        </label>
+      </div>
+      <label>邮件正文模板文件
+        <input type="text" name="source_path" maxlength="200" value="{{ source_path }}"
+               autocomplete="off" spellcheck="false" placeholder="留空使用内置模板，例如 notice.tpl">
+        <span class="hint">{{ source_status }}</span>
+      </label>
+      <div class="check-group">
+        <label class="check-row">
+          <input type="checkbox" name="include_decision_note" value="1"{% if settings['include_decision_note'] == '1' %} checked{% endif %}>
+          <span>通知回执中附带自动审批意见</span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" name="archive_copy" value="1"{% if settings['archive_copy'] == '1' %} checked{% endif %}>
+          <span>同步留存站内通知投递记录</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="settings-group">
+      <legend>归档与维护</legend>
+      <div class="grid-2">
+        <label>收件箱保留周期
+          <select name="mail_retention_days">
+            <option value="30"{% if settings['mail_retention_days'] == '30' %} selected{% endif %}>30 天</option>
+            <option value="90"{% if settings['mail_retention_days'] == '90' %} selected{% endif %}>90 天</option>
+            <option value="180"{% if settings['mail_retention_days'] == '180' %} selected{% endif %}>180 天</option>
+            <option value="0"{% if settings['mail_retention_days'] == '0' %} selected{% endif %}>永久保留</option>
+          </select>
+        </label>
+        <label>每日汇总时段
+          <select name="digest_hour">
+            <option value="off"{% if settings['digest_hour'] == 'off' %} selected{% endif %}>不发送</option>
+            <option value="09:00"{% if settings['digest_hour'] == '09:00' %} selected{% endif %}>每日 09:00</option>
+            <option value="18:00"{% if settings['digest_hour'] == '18:00' %} selected{% endif %}>每日 18:00</option>
+          </select>
+        </label>
+      </div>
+      <label>值班交接备注
+        <input type="text" name="maintenance_note" maxlength="120" value="{{ settings['maintenance_note'] }}"
+               autocomplete="off" placeholder="选填，仅值班维护人员可见">
+      </label>
+    </fieldset>
+
+    <div class="button-row">
+      <button class="action primary" type="submit" name="action" value="save_settings">保存设置</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

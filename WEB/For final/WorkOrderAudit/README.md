@@ -45,12 +45,12 @@ docker run --rm -p 127.0.0.1:8000:8000 -e 'GZCTF_FLAG=flag{workorder_local_only}
 1. 注册一名申请人（如 `alice`），得到已登记的站内地址 `alice@mail.local`。
 2. 登录后打开 `/reset`，可见输入只有「要重置的账号」；抓包能看到请求体同时带 `account` 与隐藏字段 `notify_mailbox=alice@mail.local`。把 `account` 改成业务说明页公开的值班账号 `staff_notify`，`notify_mailbox` 保持自己的地址，提交。
 3. 服务端只校验投递地址是系统内已登记邮箱，未校验它属于该账号——票据按 `account` 签发、投递按 `notify_mailbox` 执行。
-4. 收件箱拿到 `/reset/<token>` 链接（15 分钟有效、单次使用），设置新口令后用 `staff_notify` 登录，导航出现「模板管理」。
+4. 收件箱拿到 `/reset/<token>` 链接（15 分钟有效、单次使用），设置新口令后用 `staff_notify` 登录，导航出现「系统设置」。
 
-### 2. 模板来源绝对路径读取 Flag
+### 2. 邮件正文模板文件绝对路径读取 Flag
 
-1. `staff_notify` 进 `/staff/templates`，页面下半部分的「模板来源」写明：设置后工单通知邮件的正文改为读取该文件内容。保存侧只拦路径里的 `..`，读取侧用 `os.path.join(TEMPLATE_DIR, raw)` 拼接。
-2. 填 `/flag.txt` 保存成功——绝对路径把基准目录整体替换掉，页面只回显读取到的路径与字节数，不回显内容。
+1. `staff_notify` 进 `/staff/settings`，在「通知与邮件」分组里可以看到「邮件正文模板文件」配置项（默认留空使用内置模板，也可填模板文件名）。保存侧只拦路径里的 `..`，读取侧用 `os.path.join(TEMPLATE_DIR, raw)` 拼接。
+2. 在「邮件正文模板文件」填 `/flag.txt` 保存成功——绝对路径把基准目录整体替换掉，页面只回显读取到的路径与字节数，不回显内容。
 3. 切回自己的申请人账号（`Staff` 提交工单会 403），在 `/tickets` 提交一张工单，金额 ≤ 5000 分即被批准。
 4. 等一轮 20 秒审批周期，收件箱收到触发路径为「工单通知」的邮件，正文即 Flag 文件内容。
 

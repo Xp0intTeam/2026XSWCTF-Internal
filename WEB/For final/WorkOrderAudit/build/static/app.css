@@ -261,7 +261,43 @@ input[type="text"], input[type="password"], textarea, select {
   transition: border-color .15s ease;
 }
 textarea { font-family: var(--mono); font-size: .86rem; line-height: 1.55; resize: vertical; }
-input:focus, textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px rgba(124, 45, 54, .1); }
+input:focus, textarea:focus, select:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px rgba(124, 45, 54, .1); }
+
+/* 系统设置分组 */
+.settings-group {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: .35rem 0 0;
+  padding: 1.05rem 0 .25rem;
+  display: grid;
+  gap: .85rem;
+}
+.settings-group legend {
+  padding: 0 .45rem 0 0;
+  font: 700 .94rem var(--serif);
+  color: var(--ink);
+  letter-spacing: .01em;
+}
+.check-group {
+  display: grid;
+  gap: .5rem;
+  padding-top: .15rem;
+}
+label.check-row {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  font-size: .88rem;
+  font-weight: 400;
+  color: var(--ink);
+  cursor: pointer;
+}
+label.check-row input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
 
 /* 提示条 */
 .alert {

@@ -13,7 +13,7 @@
     <div class="button-row">
       {% if user %}
         {% if user['role'] == 'staff' %}
-          <a class="action primary" href="{{ url_for('staff_templates') }}">进入模板管理</a>
+          <a class="action primary" href="{{ url_for('staff_settings') }}">进入系统设置</a>
         {% else %}
           <a class="action primary" href="{{ url_for('tickets') }}">发起采购申请</a>
         {% endif %}
@@ -31,7 +31,7 @@
       <li>新员工注册后自动开通 <code>@{{ mail_domain }}</code> 站内邮箱，用于接收业务回执。</li>
       <li>小额采购（≤ {{ threshold }} 分）由审批服务自动批复，一般约 {{ interval }} 秒内完成并发送通知邮件。</li>
       <li>通知邮件统一由 <code>{{ staff_mailbox }}</code> 发出，如遇格式或收信异常请联系采购部值班人员。</li>
-      <li>通知模板由值班人员维护：邮件主题与正文可直接编辑，也可指定一个「模板来源」文件作为正文来源，保存后立即影响下一封工单通知。</li>
+      <li>系统参数与通知配置由采购部值班人员统一维护，调整后对后续新工单生效。</li>
     </ul>
   </aside>
 </section>

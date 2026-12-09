@@ -97,6 +97,22 @@ CREATE TABLE IF NOT EXISTS outbox_emails (
 # 「模板来源」存在 app_meta：空字符串表示使用内置正文模板。
 TEMPLATE_SOURCE_KEY = "template_source"
 TEMPLATE_SOURCE_AT_KEY = "template_source_at"
+SETTINGS_UPDATED_BY_KEY = "settings_updated_by"
+SETTINGS_UPDATED_AT_KEY = "settings_updated_at"
+
+DEFAULT_SETTINGS = {
+    "dept_name": "XSW 采购部",
+    "contact_info": "行政楼 302 · 采购值班台",
+    "page_size": "20",
+    "timezone_label": "Asia/Shanghai",
+    "sender_display_name": "XSW 采购通知服务",
+    "subject_prefix": "【采购通知】",
+    "include_decision_note": "1",
+    "archive_copy": "1",
+    "mail_retention_days": "90",
+    "digest_hour": "off",
+    "maintenance_note": "",
+}
 
 
 def now_iso() -> str:
@@ -225,6 +241,37 @@ def get_template_source(conn: sqlite3.Connection) -> str:
 def set_template_source(conn: sqlite3.Connection, value: str) -> None:
     set_meta(conn, TEMPLATE_SOURCE_KEY, value)
     set_meta(conn, TEMPLATE_SOURCE_AT_KEY, now_iso())
+
+
+def get_system_settings(conn: sqlite3.Connection) -> dict[str, str]:
+    settings = dict(DEFAULT_SETTINGS)
+    for key in DEFAULT_SETTINGS:
+        stored = get_meta(conn, "setting:" + key)
+        if stored is not None:
+            settings[key] = stored
+    return settings
+
+
+def save_system_settings(
+    conn: sqlite3.Connection, values: dict[str, str], updated_by: str
+) -> str:
+    for key in DEFAULT_SETTINGS:
+        if key in values:
+            set_meta(conn, "setting:" + key, str(values[key]))
+    timestamp = now_iso()
+    set_meta(conn, SETTINGS_UPDATED_BY_KEY, updated_by)
+    set_meta(conn, SETTINGS_UPDATED_AT_KEY, timestamp)
+    return timestamp
+
+
+def get_settings_audit(conn: sqlite3.Connection) -> tuple[str, str | None]:
+    updated_by = get_meta(conn, SETTINGS_UPDATED_BY_KEY) or "system"
+    updated_at = get_meta(conn, SETTINGS_UPDATED_AT_KEY)
+    if updated_at is None:
+        tpl = active_template(conn)
+        if tpl is not None:
+            updated_at = tpl["updated_at"]
+    return updated_by, updated_at
 
 
 def _seed(conn: sqlite3.Connection) -> None:
