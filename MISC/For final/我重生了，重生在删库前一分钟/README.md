@@ -10,7 +10,7 @@
 
 * **考点：**
 
-1. SQLite WAL 历史事务视图恢复（按 WAL 帧头提交边界截断 `-wal` 旁文件还原被覆盖的修订）
+1. SQLite WAL 历史事务视图恢复（按 WAL 帧头提交边界截断 `-wal` 旁文件还原被覆盖的修订；每次提交多帧，`R17` 是大体积多页记录，只能完整重建视图才能取回）
 2. RDP Bitmap Cache（`.bmc`）图块提取与会话筛选（提取 `D43` 恢复卡 4 段拼接 16 字节密钥，排除 `D41` 演练会话）
 3. 日志时间线关联与 AES-128-GCM 解密
 
@@ -30,9 +30,11 @@
 
 ```powershell
 python -m pip install -r .\build\requirements.txt
-python .\build\generate.py
-python .\build\verify.py .\player\ops-47.zip --flag-file .\build\platform-flag.txt
+python .\build\generate.py      # 会打印本次生成的 D43 / D41 恢复卡十六进制串
+python .\build\verify.py .\player\ops-47.zip --flag-file .\build\platform-flag.txt --d43 <D43> --d41 <D41>
 ```
+
+`verify.py` 不带 `--d43/--d41` 时会从 stdin 读两把卡片密钥（避免恢复材料进入命令历史）。
 
 ## Writeup
 
@@ -40,9 +42,15 @@ python .\build\verify.py .\player\ops-47.zip --flag-file .\build\platform-flag.t
 
 查看 `ops.log` 与 `handover.txt`：`22:17:09` 对应正式交班记录 `OPS-47 / R17 / RDP-D43`；`22:18:02` 提交的 `R18` 将该行覆盖；`RDP-D41` 为演练会话，`R16` 为预检修订。分析前先保留原始 `desk.db` 与 `desk.db-wal` 副本。
 
+`handover.txt` 只是一份现场采集交班单：班次/对象、采集范围（旁文件成对、缓存原样未转换）、现场情况（回滚已执行、有演练会话、明文已丢弃）、待办和使用注意。不写算法名、字段长度、读取顺序和诱饵提示，这些由选手从数据本身推。
+
 ### 2. SQLite WAL 截断恢复 `R17` 视图
 
-SQLite WAL 包含 32 字节文件头，其后每帧为「24 字节帧头 + 1 页数据」（页大小见文件头，本题为 4096 字节），帧头偏移 4 处的数据库页数非零即表示一次事务提交的末帧。按每次提交的末帧截断 WAL 旁文件并与原始 `desk.db` 配合打开，可依次得到 `R00`、`R16`、`R17`、`R18` 四个完整视图，取出第二次 WAL 提交（`R17`）的 `sealed_record` 字段（参考实现见 `build/verify.py`）。
+SQLite WAL 包含 32 字节文件头，其后每帧为「24 字节帧头 + 1 页数据」（页大小见文件头，本题为 4096 字节），帧头偏移 4 处的数据库页数非零即表示一次事务提交的末帧。本题每次提交不是单帧：`R17` 的 `sealed_record` 是 8 KB 以上的十六进制串，`desk_record` 行会跨 leaf 页与 overflow 页，提交时连同溢出页一起写入 WAL。
+
+按每次提交的末帧截断 WAL 旁文件并与原始 `desk.db` 配合打开，可依次得到 `R00`、`R16`、`R17`、`R18` 四个完整视图，取出 `R17` 的 `sealed_record` 字段（参考实现见 `build/verify.py`）。
+
+直接在旁文件里按 `[0-9a-f]{24}\.[0-9a-f]+\.[0-9a-f]{32}` 截取只能拿到 `R16` 的短记录（解出来是预检提示）；`R17` 的记录被页边界切开，必须走视图重建才能拼回完整密文。
 
 ### 3. 提取 `.bmc` 恢复卡拼接密钥
 
@@ -53,8 +61,8 @@ mkdir tiles
 python bmc-tools.py -s Cache -d tiles
 ```
 
-筛选 `D43` 会话的 `1/4`、`2/4`、`3/4`、`4/4` 四张卡片（排除 `D41` 演练卡与背景图块），每张按先上行 4 位、再下行 4 位的顺序拼接为 32 位十六进制串，解码得 16 字节 AES 密钥。
+筛选 `D43` 会话的 `1/4`、`2/4`、`3/4`、`4/4` 四张卡片（排除 `D41` 演练卡与背景图块），每张先上行 4 位、后下行 4 位，按卡号顺序拼成 32 位十六进制串，解码得 16 字节 AES 密钥。卡片上不写读取顺序，正解就是从上往下；顺序不对时 GCM 认证会直接失败。
 
 ### 4. AES-128-GCM 解密获取 Flag
 
-按 `handover.txt` 格式将 `R17` 的 `sealed_record` 按 `.` 拆分为 `nonce_hex`（12 字节）、`ciphertext_hex`、`tag_hex`（16 字节），使用上述 16 字节密钥以 AES-128-GCM（无 AAD）解密即得 Flag。
+`R17` 的 `sealed_record` 以 `.` 分隔为 `nonce_hex`（12 字节）、`ciphertext_hex`、`tag_hex`（16 字节），用上述 16 字节密钥以 AES-128-GCM（无 AAD）解密，得到一份完整值班记录（约 4.4 KB），记录末尾的 `封存校验：` 行即 Flag。

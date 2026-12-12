@@ -50,8 +50,14 @@ def verify(zip_path: Path, key: bytes, rehearsal_key: bytes, flag_file: Path) ->
             raise RuntimeError("Invalid player ZIP contents")
         for name in expected_files:
             evidence = archive.read(name)
-            if flag in evidence or key.hex().encode() in evidence.lower():
-                raise RuntimeError(f"Plaintext answer or key found in {name}")
+            if flag in evidence:
+                raise RuntimeError(f"Plaintext answer found in {name}")
+            # 恢复卡本来就应该携带密钥（那就是它存在的意义），
+            # 只对数据库/日志做密钥泄漏检查。
+            if name.startswith("Cache/"):
+                continue
+            if key.hex().encode() in evidence.lower():
+                raise RuntimeError(f"Plaintext key found in {name}")
         base, wal = archive.read("desk.db"), archive.read("desk.db-wal")
         log = archive.read("ops.log").decode()
 
@@ -69,9 +75,17 @@ def verify(zip_path: Path, key: bytes, rehearsal_key: bytes, flag_file: Path) ->
     r16, r17 = rows[1][2], rows[2][2]
     if r16.split(".")[0] == r17.split(".")[0]:
         raise RuntimeError("Duplicate nonce")
+    if r17.encode() in wal:
+        raise RuntimeError("R17 sealed record is contiguous in the WAL (carving bypass)")
+    if len(r17) <= 4200:
+        raise RuntimeError("R17 sealed record fits in a single page; history recovery not required")
     if unseal(key, r16).decode() != "预检完成。正式记录仍待提交。":
         raise RuntimeError("Unexpected rehearsal plaintext")
-    if not hmac.compare_digest(unseal(key, r17), flag):
+    report = unseal(key, r17).decode()
+    found = re.search(r"[A-Za-z0-9_]+\{[A-Za-z0-9_:-]{12,128}\}", report)
+    if not found:
+        raise RuntimeError("No flag in the decrypted R17 report")
+    if not hmac.compare_digest(found.group(0).encode(), flag):
         raise RuntimeError("Incorrect flag recovered from R17")
     try:
         unseal(rehearsal_key, r17)
@@ -79,15 +93,18 @@ def verify(zip_path: Path, key: bytes, rehearsal_key: bytes, flag_file: Path) ->
         pass
     else:
         raise RuntimeError("Wrong-session recovery card unexpectedly authenticated")
-    print("PASS: archive, 4 intact SQLite views, authentic R16/R17, wrong-session rejection")
+    print("PASS: archive, 4 intact SQLite views, multi-page R17 report, authentic R16/R17, "
+          "wrong-session rejection")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("zip", type=Path)
     parser.add_argument("--flag-file", type=Path, required=True)
+    parser.add_argument("--d43", help="从恢复卡读出的 D43 十六进制串（缺省时从 stdin 读）")
+    parser.add_argument("--d41", help="从恢复卡读出的 D41 十六进制串（缺省时从 stdin 读）")
     args = parser.parse_args()
-    # Use stdin so recovery material stays outside shell command history and argument listings.
-    key = bytes.fromhex(input("D43 card (hex): "))
-    rehearsal_key = bytes.fromhex(input("D41 card (hex): "))
+    # 缺省走 stdin，避免恢复材料留在 shell history 和进程参数里。
+    key = bytes.fromhex(args.d43) if args.d43 else bytes.fromhex(input("D43 card (hex): "))
+    rehearsal_key = bytes.fromhex(args.d41) if args.d41 else bytes.fromhex(input("D41 card (hex): "))
     verify(args.zip, key, rehearsal_key, args.flag_file)

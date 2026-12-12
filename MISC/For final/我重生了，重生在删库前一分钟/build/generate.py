@@ -27,17 +27,64 @@ LOG = """# DeskOps 日志。时间为北京时间（UTC+08:00）。
 22:18:15 session=RDP-D43 event=disconnect reason=client_closed
 22:18:17 event=collect sources=sqlite,desktop_cache snapshot=QZ-04
 """
-HANDOVER = """交班便签
+HANDOVER = """QZ-04 现场采集交接便签
 
-根目录的数据库和同名旁文件来自同一采集时点。分析前请先复制附件，保留原包。
-恢复卡四段带编号。只读取同一个远程会话、同一条记录的卡片，按 1/4 到 4/4 拼接全部十六进制字符。每段从上到下读。
+班次：夜班 → 白班     交班人：nightshift     时间：2026-03-11 22:18（UTC+08:00）
+对象：ops-47（单机，值班记录主机）
 
-解封记录使用 AES-128-GCM。恢复卡的十六进制串解码后为 16 字节密钥。
-sealed_record 以点分隔，依次是 nonce_hex、ciphertext_hex、tag_hex。
-三项均按十六进制解析，nonce 12 字节，tag 16 字节，没有额外认证数据。明文使用 UTF-8。
+采集范围
+  · desk.db 及其同名旁文件，同一时点成对复制，未做合并或清理
+  · 桌面会话缓存目录 Cache/，原样带出，未转换
 
-如果回到了预检说明，先对照运维日志核实当前恢复的是哪次提交。
+现场情况
+  · 22:18 定时回滚脚本已执行，现行值班记录被覆盖，未复核
+  · 22:15 有一次演练会话，其画面缓存与正式会话混在同一目录
+  · 封存记录只留密文，明文源按流程丢弃
+
+待办
+  · 核对 22:17 的正式交班记录
+  · 恢复卡随会话缓存一并带出，按会话分套
+
+注意
+  · 原包只读，分析请用副本，勿在原包上直接打开或覆盖
+  · 恢复卡含封存材料，勿外传
 """
+
+POOLS = ("core-a", "core-b", "core-c")
+
+
+def duty_report(flag: str) -> str:
+    """R17 的明文：一份真实体量的值班记录，flag 写在记录末尾的校验行。
+
+    故意写到 4 KB 以上：sealed_record 的十六进制串会跨出 4096 字节页，只有
+    按提交边界把 WAL 视图完整重建出来，才能取到完整记录；直接从旁文件里
+    截取十六进制片段是解不开的。
+    """
+    lines = [
+        "值班记录 OPS-47 / R17",
+        "类型：正式交班（只允许一次覆盖，禁止回滚）",
+        "值班人：nightshift    远程会话：RDP-D43    开始：2026-03-11 22:00（UTC+08:00）",
+        "巡检范围：core-pool 48 节点 / 4 扇区 / 2 条审计链路 / 1 份季度归档",
+        "-" * 78,
+    ]
+    for step, (pool, index) in enumerate(
+        (item for pool in POOLS for item in ((pool, i) for i in range(1, 17)))
+    ):
+        clock = 22 * 3600 + step * 21
+        hour, rest = divmod(clock, 3600)
+        minute, second = divmod(rest, 60)
+        lines.append(
+            f"{hour:02d}:{minute:02d}:{second:02d}  {pool}-{index:02d}  "
+            f"心跳正常  负载 {(index % 5) + 1}.{(index * 3) % 9}  "
+            f"磁盘 {60 + index % 20}%  审计链 {(index % 3) + 1} 就绪"
+        )
+    lines += [
+        "-" * 78,
+        "交接结论：季度审计归档已封存，明文源按流程丢弃，交接单据归档完毕。",
+        f"封存校验：{flag}",
+        "备注：本行一旦被覆盖即视为回滚事故，按 QZ-04 流程处置，勿重填。",
+    ]
+    return "\n".join(lines) + "\n"
 
 
 def seal(key: bytes, message: str) -> str:
@@ -66,9 +113,13 @@ def build_database(path: Path, key: bytes, flag: str) -> tuple[bytes, bytes]:
 
         revisions = (
             ("R16", "已提交 · 预检", seal(key, "预检完成。正式记录仍待提交。")),
-            ("R17", "已提交 · 正式交班", seal(key, flag)),
+            ("R17", "已提交 · 正式交班", seal(key, duty_report(flag))),
             ("R18", "回滚任务覆盖 · 请重新填写", None),
         )
+        # 记录必须跨页：否则整串密文会完整落在 WAL 的同一页里，直接被 carve 出来，
+        # "按提交边界重建历史视图"这一步就成了摆设。
+        if len(revisions[1][2]) <= 4200:
+            raise RuntimeError("R17 sealed record must overflow a 4096-byte page")
         for revision, status, sealed in revisions:
             db.execute("""UPDATE desk_record SET revision=?, session_id='D43',
                           status=?, sealed_record=? WHERE record_id='OPS-47'""",
@@ -148,7 +199,7 @@ def build_caches(key: bytes, faces: tuple) -> tuple[bytes, bytes]:
     rng = secrets.SystemRandom()
     rng.shuffle(first)
     rng.shuffle(second)
-    return pack_bmc(first), pack_bmc(second)
+    return pack_bmc(first), pack_bmc(second), trial_key
 
 
 def make_package(output: Path, flag_file: Path, font_path: Path | None) -> None:
@@ -160,7 +211,10 @@ def make_package(output: Path, flag_file: Path, font_path: Path | None) -> None:
     with tempfile.TemporaryDirectory(dir=output.parent, prefix=".ops47-") as directory:
         tmp = Path(directory)
         database, wal = build_database(tmp / "desk.db", key, flag)
-        first, second = build_caches(key, fonts(font_path))
+        first, second, rehearsal_key = build_caches(key, fonts(font_path))
+        # 仅供出题人现场核对/验收，不写进选手附件。
+        print(f"[generate] D43 recovery card: {key.hex().upper()}", flush=True)
+        print(f"[generate] D41 recovery card: {rehearsal_key.hex().upper()}", flush=True)
         staged = tmp / "ops-47.zip"
         with ZipFile(staged, "w", compression=ZIP_DEFLATED) as archive:
             archive.writestr("ops.log", LOG.encode())
