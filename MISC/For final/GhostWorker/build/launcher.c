@@ -118,11 +118,17 @@ static void gw_child_exec(int fd, char *const child_argv[])
     _exit(127);
 }
 
+/* memfd 名字只区分 a/b，不带 target/practice 语义 */
+static const char *gw_engine_tag(const char *role)
+{
+    return (role != NULL && role[0] == 'b') ? "gw-engine-b" : "gw-engine-a";
+}
+
 int main(int argc, char **argv)
 {
     static const char usage[] =
-        "usage: launcher <engine.bin> <target.cfg> <target.enc> <target-name> "
-        "<practice.cfg> <practice.enc> <practice-name>\n";
+        "usage: launcher <engine.bin> <cfg-a> <enc-a> <role-a> "
+        "<cfg-b> <enc-b> <role-b>\n";
     unsigned char *image;
     size_t image_len = 0;
     char *target_argv[5];
@@ -139,8 +145,8 @@ int main(int argc, char **argv)
     if (image == NULL)
         return 3;
 
-    target_fd = gw_memfd_image(image, image_len, "gw-audit-engine");
-    practice_fd = gw_memfd_image(image, image_len, "gw-practice-engine");
+    target_fd = gw_memfd_image(image, image_len, gw_engine_tag(argv[4]));
+    practice_fd = gw_memfd_image(image, image_len, gw_engine_tag(argv[7]));
     if (target_fd < 0 || practice_fd < 0)
         return 4;
 

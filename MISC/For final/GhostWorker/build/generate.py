@@ -60,14 +60,20 @@ ENC_HEADER = struct.Struct("<8sIIII16s12s")
 ENC_HEADER_LEN = ENC_HEADER.size  # 52
 
 # ---------------------------------------------------------------- 客户机内布局
+# 客户机里不出现 target / practice / audit 这类角色字样：init 脚本、
+# 文件名、memfd 名一律中性化，角色只能从二进制与内存内容里分析出来。
 ENGINE_BASENAME = "gw-engine-1f.bin"
 ENGINE_GUEST_PATH = "/tmp/" + ENGINE_BASENAME
-TARGET_CFG_GUEST = "/tmp/vault-target.cfg"
-TARGET_ENC_GUEST = "/tmp/audit-archive.enc"
-PRACTICE_CFG_GUEST = "/tmp/vault-practice.cfg"
-PRACTICE_ENC_GUEST = "/tmp/practice-archive.enc"
-TARGET_PROC_NAME = "[kworker/u4:1]"
-PRACTICE_PROC_NAME = "syslog-relay"
+TARGET_CFG_NAME = "v-a.cfg"
+TARGET_ENC_NAME = "a-a.enc"
+PRACTICE_CFG_NAME = "v-b.cfg"
+PRACTICE_ENC_NAME = "a-b.enc"
+TARGET_CFG_GUEST = "/tmp/" + TARGET_CFG_NAME
+TARGET_ENC_GUEST = "/tmp/" + TARGET_ENC_NAME
+PRACTICE_CFG_GUEST = "/tmp/" + PRACTICE_CFG_NAME
+PRACTICE_ENC_GUEST = "/tmp/" + PRACTICE_ENC_NAME
+TARGET_ROLE = "a"
+PRACTICE_ROLE = "b"
 
 READY_TOKEN = "READY_FOR_DUMP"
 MONITOR_SOCK = Path("/tmp/gw-monitor.sock")
@@ -95,7 +101,7 @@ Companion : symbols/  -- ISF symbol table for the exact kernel that was booted
         handed the sealed blob to the resident worker and dropped the
         plaintext source before the job returned.
  02:19  The resident worker was not in the process table any more.
-        Nothing called "worker", "audit" or "relay" existed anywhere.
+        No process named "worker" or "audit" existed.
         The rotation log insists the job "completed and cleaned up".
  02:26  One operator kept insisting the process was still alive: it
         answered to a signal, it hung off init, and it wore a kernel
@@ -218,16 +224,16 @@ export PATH=/bin
 /bin/mkdir -p /tmp /run
 /bin/mount -t tmpfs -o size=96m,mode=1777 tmpfs /tmp
 /bin/mv /engine/{ENGINE_BASENAME} \\
-        /engine/vault-target.cfg \\
-        /engine/audit-archive.enc \\
-        /engine/vault-practice.cfg \\
-        /engine/practice-archive.enc \\
+        /engine/{TARGET_CFG_NAME} \\
+        /engine/{TARGET_ENC_NAME} \\
+        /engine/{PRACTICE_CFG_NAME} \\
+        /engine/{PRACTICE_ENC_NAME} \\
         /tmp/
 /bin/rm -rf /engine
 /bin/chmod 0755 {ENGINE_GUEST_PATH}
 /bin/launcher {ENGINE_GUEST_PATH} \\
-    {TARGET_CFG_GUEST} {TARGET_ENC_GUEST} '{TARGET_PROC_NAME}' \\
-    {PRACTICE_CFG_GUEST} {PRACTICE_ENC_GUEST} {PRACTICE_PROC_NAME}
+    {TARGET_CFG_GUEST} {TARGET_ENC_GUEST} {TARGET_ROLE} \\
+    {PRACTICE_CFG_GUEST} {PRACTICE_ENC_GUEST} {PRACTICE_ROLE}
 /bin/sleep 1
 echo {READY_TOKEN}
 exec /bin/sleep 86400
@@ -267,10 +273,10 @@ def stage_initramfs(
     shutil.copy2(worker_bin, tree / "engine" / ENGINE_BASENAME)
     os.chmod(tree / "engine" / ENGINE_BASENAME, 0o755)
 
-    (tree / "engine" / "vault-target.cfg").write_bytes(target_cfg)
-    (tree / "engine" / "audit-archive.enc").write_bytes(target_blob)
-    (tree / "engine" / "vault-practice.cfg").write_bytes(practice_cfg)
-    (tree / "engine" / "practice-archive.enc").write_bytes(practice_blob)
+    (tree / "engine" / TARGET_CFG_NAME).write_bytes(target_cfg)
+    (tree / "engine" / TARGET_ENC_NAME).write_bytes(target_blob)
+    (tree / "engine" / PRACTICE_CFG_NAME).write_bytes(practice_cfg)
+    (tree / "engine" / PRACTICE_ENC_NAME).write_bytes(practice_blob)
 
     write_init_script(tree)
 

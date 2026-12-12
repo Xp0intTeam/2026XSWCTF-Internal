@@ -51,6 +51,7 @@ VAULT_STRUCT = struct.Struct("<8sIIIIQ16s32s32sII8s")
 
 TARGET_NAME = "kworker/u4:1"
 PRACTICE_NAME = "syslog-relay"
+TARGET_ENC_PATH = "/tmp/a-a.enc"
 
 WARNINGS: list[str] = []
 
@@ -689,8 +690,13 @@ def main() -> int:
         for row in pc_files:
             fpath = str(field(row, "FilePath", "Path", default="") or "")
             inum = as_int(field(row, "InodeNum", "Inode", default=None))
+            mount = str(field(row, "MountPoint", default="") or "")
             iaddr = as_int(field(row, "InodeAddr", default=None))
-            if "audit-archive.enc" in fpath or (target_inode is not None and inum == as_int(target_inode)):
+            # inode 号会跨挂载点撞号（tmpfs 与 /root 都可能是 4），
+            # 先按完整路径命中，退而只接受 /tmp 上的 inode 匹配。
+            exact = fpath == TARGET_ENC_PATH
+            inode_hit = mount == "/tmp" and target_inode is not None and inum == as_int(target_inode)
+            if exact or inode_hit:
                 if iaddr is not None:
                     inode_addr = iaddr
                     log(f"pagecache.Files 命中：{fpath} inode={inum} addr={hex(inode_addr)}")
@@ -701,7 +707,7 @@ def main() -> int:
     inode_attempts = []
     if inode_addr is not None:
         inode_attempts.append(("--inode", hex(inode_addr), "--dump"))
-    inode_attempts.append(("--find", "/tmp/audit-archive.enc", "--dump"))
+    inode_attempts.append(("--find", TARGET_ENC_PATH, "--dump"))
 
     last_inode_error = None
     for extra in inode_attempts:
